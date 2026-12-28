@@ -1,0 +1,2288 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- La página no pide ni envía nada por su cuenta y solo ejecuta su propio código: el que tiene esta
+     firma. Al cambiar el código hay que renovarla; pruebas/test_seguridad.py dice cuál es. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FUJicF8dinez+domqML57WnmeLBfyNbCh3F5D4MfM3g='; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>Notas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='8' y='3' width='20' height='26' rx='3.5' fill='%231d1d1f'/%3E%3Crect x='13' y='9' width='10' height='2.6' rx='1.3' fill='%23fff'/%3E%3Crect x='13' y='14' width='7' height='2.6' rx='1.3' fill='%23fff'/%3E%3Cpath d='M4.5 8.5h6M4.5 14h6M4.5 19.5h6M4.5 25h6' stroke='%238e8e93' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --fondo: #ececec;
+    --hoja: #ffffff;
+    --texto: #1d1d1f;
+    --suave: #5f5f64;
+    --tenue: #9a9aa0;
+    --pista: #737378;
+    --encima: rgba(0, 0, 0, .055);
+    --encima-fuerte: rgba(0, 0, 0, .1);
+    --activo: #1d1d1f;
+    --activo-texto: #ffffff;
+    --seleccion: rgba(29, 29, 31, .16);
+    --sombra: 0 1px 2px rgba(0, 0, 0, .06), 0 6px 20px rgba(0, 0, 0, .06);
+    --sombra-alta: 0 4px 10px rgba(0, 0, 0, .08), 0 18px 48px rgba(0, 0, 0, .16);
+    --letra: Aptos, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --tam: 17px;
+    --ancho: 820px;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #161616;
+      --hoja: #232323;
+      --texto: #ececec;
+      --suave: #a6a6ab;
+      --tenue: #77777c;
+      --pista: #8e8e93;
+      --encima: rgba(255, 255, 255, .07);
+      --encima-fuerte: rgba(255, 255, 255, .13);
+      --activo: #ececec;
+      --activo-texto: #161616;
+      --seleccion: rgba(255, 255, 255, .22);
+      --sombra: none;
+      --sombra-alta: 0 4px 10px rgba(0, 0, 0, .3), 0 18px 48px rgba(0, 0, 0, .5);
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scrollbar-color: var(--tenue) transparent; }
+  html, body { margin: 0; }
+  body {
+    background: var(--fondo);
+    color: var(--texto);
+    font: 14px/1.4 var(--letra);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--seleccion); }
+  :focus-visible { outline: 2px solid var(--texto); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  svg { display: block; }
+  .solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* ---------- Barra ---------- */
+  .barra {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    background: var(--fondo);
+  }
+  .empuje { flex: 1; }
+  /* Con espacio a los lados de la hoja, la barra flota encima y la hoja sube. */
+  .barra.flotante { position: fixed; left: 0; right: 0; background: transparent; pointer-events: none; }
+  .barra.flotante > * { pointer-events: auto; }
+  .barra.flotante > .empuje { pointer-events: none; }
+  body.barra-flotante .zona { padding-top: 16px; }
+  body.barra-flotante .hoja { min-height: calc(100vh - 72px); }
+  .ancla { position: relative; }
+
+  .selector {
+    display: flex; align-items: center; gap: 8px;
+    height: 38px; max-width: min(340px, 62vw);
+    padding: 0 12px 0 12px;
+    border: 0; border-radius: 999px;
+    background: var(--hoja); color: var(--texto); box-shadow: var(--sombra);
+    font: inherit; font-size: 15px; font-weight: 700;
+    cursor: pointer;
+  }
+  .selector svg { width: 18px; height: 18px; flex: none; }
+  .selector .flecha { width: 16px; height: 16px; color: var(--suave); transition: transform .18s ease-out; }
+  .selector[aria-expanded="true"] .flecha { transform: rotate(180deg); }
+  .selector .nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .selector:hover { background: var(--hoja); box-shadow: var(--sombra), inset 0 0 0 100px var(--encima); }
+
+  .icono-btn {
+    display: grid; place-items: center;
+    width: 36px; height: 32px; padding: 0;
+    border: 0; border-radius: 999px;
+    background: transparent; color: var(--texto);
+    cursor: pointer;
+    transition: background-color .12s ease-out;
+  }
+  .icono-btn svg { width: 18px; height: 18px; }
+  .icono-btn:hover { background: var(--encima); }
+  .icono-btn[aria-pressed="true"] { background: var(--activo); color: var(--activo-texto); }
+  .icono-btn.suelto { width: 38px; height: 38px; background: var(--hoja); box-shadow: var(--sombra); }
+  .icono-btn.suelto:hover { box-shadow: var(--sombra), inset 0 0 0 100px var(--encima); }
+  .separador { width: 1px; height: 18px; margin: 0 4px; background: var(--encima-fuerte); }
+
+  .estado { color: var(--suave); font-size: 13px; white-space: nowrap; }
+  .avance { display: flex; align-items: center; gap: 8px; color: var(--suave); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .avance i {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: conic-gradient(var(--texto) calc(var(--parte, 0) * 1turn), var(--encima-fuerte) 0);
+    -webkit-mask: radial-gradient(circle, transparent 4.5px, #000 5px); mask: radial-gradient(circle, transparent 4.5px, #000 5px);
+  }
+
+  .boton {
+    display: flex; align-items: center; gap: 7px;
+    height: 38px; padding: 0 16px 0 13px;
+    border: 0; border-radius: 999px;
+    font: inherit; font-size: 14px; font-weight: 600;
+    cursor: pointer;
+  }
+  .boton svg { width: 17px; height: 17px; }
+  .boton.primario { background: var(--activo); color: var(--activo-texto); }
+  .boton.primario:hover { opacity: .88; }
+  .boton.secundario { background: var(--hoja); color: var(--texto); box-shadow: var(--sombra); }
+  .boton.secundario:hover { box-shadow: var(--sombra), inset 0 0 0 100px var(--encima); }
+
+  @media (max-width: 720px) {
+    .estado:not(.importante), .avance { display: none; }
+    .estado { white-space: normal; }
+  }
+
+  /* ---------- Paneles desplegables ---------- */
+  .panel {
+    position: absolute; top: calc(100% + 8px); left: 0; z-index: 10;
+    width: 340px; max-width: calc(100vw - 32px);
+    padding: 8px; border-radius: 16px;
+    background: var(--hoja); box-shadow: var(--sombra-alta);
+    transform-origin: top left;
+    animation: aparecer .16s cubic-bezier(.16, 1, .3, 1);
+  }
+  .panel.derecha { left: auto; right: 0; transform-origin: top right; width: 300px; }
+  @keyframes aparecer { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+
+  .buscar {
+    display: flex; align-items: center; gap: 8px;
+    height: 38px; padding: 0 12px; border-radius: 999px;
+    background: var(--fondo); color: var(--suave);
+  }
+  .buscar svg { width: 16px; height: 16px; flex: none; }
+  .buscar input {
+    flex: 1; min-width: 0; border: 0; outline: none; background: transparent;
+    font: inherit; font-size: 14.5px; color: var(--texto);
+  }
+  .buscar input::placeholder { color: var(--suave); }
+  .buscar:focus-within { box-shadow: inset 0 0 0 2px var(--texto); }
+
+  .lista-notas { list-style: none; margin: 6px 0; padding: 0; max-height: min(60vh, 440px, 100vh - 190px); overflow: auto; }
+  .fila { display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 10px; }
+  .fila:hover, .fila:focus-within, .fila.actual { background: var(--encima); }
+  .abrir {
+    flex: 1; min-width: 0;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+    padding: 7px 10px; border: 0; border-radius: 8px;
+    background: transparent; color: inherit; font: inherit; text-align: left;
+    cursor: pointer;
+  }
+  .abrir .nombre, .abrir .detalle { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .abrir .nombre { font-size: 15px; }
+  .fila.actual .abrir .nombre { font-weight: 700; }
+  .abrir .detalle { font-size: 12.5px; color: var(--suave); }
+  .fila .icono-btn { width: 32px; height: 32px; opacity: 0; }
+  .fila .icono-btn svg { width: 16px; height: 16px; }
+  .fila:hover .icono-btn, .fila:focus-within .icono-btn { opacity: 1; }
+  @media (hover: none) { .fila .icono-btn { opacity: 1; } }
+  .fila input {
+    flex: 1; min-width: 0; height: 36px; margin: 2px;
+    padding: 0 10px; border: 0; border-radius: 8px; outline: none;
+    background: var(--hoja); color: var(--texto); box-shadow: inset 0 0 0 2px var(--texto);
+    font: inherit; font-size: 15px;
+  }
+  .fila.confirmar { flex-wrap: wrap; gap: 8px; padding: 10px; background: var(--encima); }
+  .fila.confirmar p { flex-basis: 100%; margin: 0; font-size: 14px; }
+  .fila.confirmar small { display: block; color: var(--suave); font-size: 12.5px; margin-top: 2px; }
+  .fila.confirmar .boton { height: 32px; padding: 0 14px; font-size: 13.5px; }
+  .vacio { padding: 14px 10px; color: var(--suave); font-size: 14px; }
+
+  .pie { margin-top: 2px; padding-top: 6px; border-top: 1px solid var(--encima-fuerte); }
+  .nueva {
+    display: flex; align-items: center; gap: 9px; width: 100%;
+    height: 40px; padding: 0 10px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--texto);
+    font: inherit; font-size: 15px; font-weight: 600;
+    cursor: pointer;
+  }
+  .nueva svg { width: 18px; height: 18px; }
+  .nueva:hover { background: var(--encima); }
+
+  .ajuste { padding: 8px 8px 12px; }
+  .ajuste + .ajuste { border-top: 1px solid var(--encima-fuerte); padding-top: 12px; }
+  .ajuste .etiqueta { margin-bottom: 8px; font-size: 13px; color: var(--suave); }
+  .segmentos { display: flex; padding: 3px; border-radius: 999px; background: var(--fondo); }
+  .segmentos button {
+    flex: 1; height: 32px; border: 0; border-radius: 999px;
+    background: transparent; color: var(--texto); font: inherit; cursor: pointer;
+  }
+  .segmentos button[aria-pressed="true"] { background: var(--hoja); box-shadow: var(--sombra); font-weight: 700; }
+  .carpeta-linea { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
+  .carpeta-linea span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .carpeta-linea .boton { height: 32px; padding: 0 14px; font-size: 13.5px; }
+
+  /* ---------- Menú al seleccionar ---------- */
+  .burbuja {
+    position: fixed; left: 0; top: 0; z-index: 20;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 2px;
+    width: max-content; max-width: calc(100vw - 16px);
+    padding: 4px; border-radius: 20px;
+    background: var(--activo); color: var(--activo-texto);
+    box-shadow: var(--sombra-alta);
+  }
+  .burbuja .icono-btn { color: inherit; width: 34px; height: 32px; }
+  .burbuja .icono-btn:hover { background: rgba(128, 128, 128, .28); }
+  .burbuja .icono-btn[aria-pressed="true"] { background: var(--activo-texto); color: var(--activo); }
+  .burbuja :focus-visible { outline-color: var(--activo-texto); outline-offset: -2px; }
+  .burbuja .separador { background: rgba(128, 128, 128, .4); }
+  .burbuja.entra { animation: aparecer .14s cubic-bezier(.16, 1, .3, 1); }
+
+  /* ---------- Menú de bloques con "/" ---------- */
+  .menu-bloques {
+    position: fixed; left: 0; top: 0; z-index: 20;
+    width: 286px; max-height: min(360px, 60vh); overflow: auto;
+    padding: 6px; border-radius: 14px;
+    background: var(--hoja); box-shadow: var(--sombra-alta);
+    animation: aparecer .14s cubic-bezier(.16, 1, .3, 1);
+  }
+  /* Pista sobre la línea vacía donde está el cursor. No es parte de la nota: flota encima. */
+  .pista {
+    position: absolute; z-index: 1;
+    color: var(--pista); font-family: var(--letra); font-size: var(--tam); line-height: 1.6;
+    white-space: nowrap; pointer-events: none; user-select: none;
+  }
+
+  .menu-bloques, .lista-notas { scrollbar-width: thin; }
+  .menu-bloques ul { list-style: none; margin: 0; padding: 0; }
+  .opcion {
+    display: flex; align-items: center; gap: 11px;
+    padding: 6px 8px; border-radius: 9px; cursor: pointer;
+  }
+  .opcion[aria-selected="true"] { background: var(--encima); box-shadow: inset 0 0 0 1.5px var(--suave); }
+  .opcion .baldosa {
+    display: grid; place-items: center; flex: none;
+    width: 34px; height: 34px; border-radius: 8px;
+    background: var(--fondo); color: var(--texto);
+  }
+  .opcion .baldosa svg { width: 18px; height: 18px; }
+  .opcion .textos { display: flex; flex-direction: column; min-width: 0; }
+  .opcion .nombre { font-size: 14.5px; }
+  .opcion .ayuda { font-size: 12.5px; color: var(--suave); }
+  .menu-bloques .vacio { padding: 10px 8px; }
+
+  /* ---------- La hoja ---------- */
+  .zona { padding: 4px 16px 56px; }
+  .hoja {
+    position: relative;
+    max-width: var(--ancho);
+    min-height: calc(100vh - 120px);
+    margin: 0 auto;
+    padding: 48px 60px 96px;
+    border-radius: 16px;
+    background: var(--hoja);
+    box-shadow: var(--sombra);
+    font-family: var(--letra);
+    font-size: var(--tam);
+    line-height: 1.6;
+    outline: none;
+    overflow-wrap: anywhere;
+    caret-color: var(--texto);
+  }
+  .hoja.vacia::before {
+    content: "Escribe aquí, o pulsa / para elegir el tipo de bloque.";
+    position: absolute; top: 48px; left: 60px; right: 60px;
+    color: var(--suave); pointer-events: none;
+  }
+  @media (max-width: 640px) {
+    .hoja { padding: 26px 22px 64px; border-radius: 14px; }
+    .hoja.vacia::before { top: 26px; left: 22px; right: 22px; }
+  }
+  .hoja h2 { font-size: 1.5em; line-height: 1.25; margin: 1.15em 0 .3em; font-weight: 700; letter-spacing: -.01em; }
+  .hoja h3 { font-size: 1.18em; line-height: 1.3; margin: 1em 0 .2em; font-weight: 700; }
+  .hoja > :first-child { margin-top: 0; }
+  .hoja ul, .hoja ol { margin: .2em 0; padding-left: 1.5em; }
+  .hoja li { margin: .12em 0; }
+  .hoja a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--suave); }
+  .hoja code, .hoja pre { font-family: "Cascadia Mono", Consolas, monospace; font-size: .86em; }
+  .hoja code { padding: .12em .38em; border-radius: 6px; background: var(--encima); }
+  .hoja pre {
+    margin: .7em 0; padding: 14px 18px; border-radius: 10px;
+    background: var(--fondo); line-height: 1.55;
+    white-space: pre-wrap; tab-size: 4;
+  }
+  .hoja pre code { padding: 0; background: none; font-size: 1em; }
+  .hoja blockquote { margin: .7em 0; padding: .1em 0 .1em 1.2em; color: var(--suave); font-style: italic; }
+  .hoja hr { height: 1px; margin: 1.4em 0; border: 0; background: var(--encima-fuerte); }
+  .hoja img {
+    display: block; max-width: 100%; height: auto;
+    margin: .6em 0; border-radius: 10px;
+  }
+
+  .hoja ul.tareas { list-style: none; padding-left: .1em; }
+  .hoja ul.tareas > li { position: relative; padding-left: 1.8em; }
+  /* La casilla se dibuja con la caja; el signo no se ve, pero así el lector de pantalla dice el estado. */
+  .hoja ul.tareas > li::before {
+    content: ""; content: "\2610" / "Pendiente:"; color: transparent; overflow: hidden;
+    position: absolute; left: 0; top: .3em;
+    width: 1.05em; height: 1.05em; border-radius: .3em;
+    box-shadow: inset 0 0 0 1.6px var(--suave);
+    cursor: pointer;
+    transition: background-color .15s ease-out, box-shadow .15s ease-out;
+  }
+  .hoja ul.tareas > li[data-hecho="si"] { color: var(--suave); text-decoration: line-through; text-decoration-color: var(--tenue); }
+  .hoja ul.tareas > li[data-hecho="si"]::before { content: ""; content: "\2611" / "Hecha:"; background: var(--suave); box-shadow: inset 0 0 0 1.6px var(--suave); }
+  .hoja ul.tareas > li[data-hecho="si"]::after {
+    content: ""; position: absolute; left: .37em; top: .45em;
+    width: .3em; height: .58em;
+    border: solid var(--hoja); border-width: 0 .14em .14em 0;
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel, .burbuja.entra, .menu-bloques { animation: none; }
+    .selector .flecha { transition: none; }
+  }
+  /* Con el contraste alto de Windows no hay fondos ni sombras: lo que decían pasa a un borde. */
+  @media (forced-colors: active) {
+    .panel, .burbuja, .menu-bloques, .buscar { border: 1px solid CanvasText; }
+    .opcion[aria-selected="true"], [aria-pressed="true"], .fila.actual, .fila input, .buscar:focus-within {
+      outline: 2px solid Highlight; outline-offset: -2px;
+    }
+    .hoja hr { background: CanvasText; forced-color-adjust: none; }
+    .hoja ul.tareas > li::before { overflow: visible; }
+    .hoja ul.tareas > li[data-hecho="si"]::after { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="barra">
+  <div class="ancla">
+    <button type="button" id="btn-notas" class="selector" aria-haspopup="true" aria-expanded="false" aria-controls="panel-notas" title="Tus notas">
+      <span data-icono="cuaderno"></span>
+      <span class="nombre" id="nombre-nota">Notas</span>
+      <span class="flecha" data-icono="abajo"></span>
+    </button>
+    <div id="panel-notas" class="panel" hidden>
+      <label class="buscar">
+        <span data-icono="buscar"></span>
+        <input id="buscar" type="search" placeholder="Buscar en tus notas" autocomplete="off" aria-label="Buscar en tus notas">
+      </label>
+      <ul id="lista-notas" class="lista-notas"></ul>
+      <div class="pie">
+        <button type="button" id="nueva-nota" class="nueva"><span data-icono="mas"></span>Nueva nota</button>
+      </div>
+    </div>
+  </div>
+
+  <span id="avance" class="avance" hidden><i aria-hidden="true"></i><span></span></span>
+
+  <div class="empuje"></div>
+
+  <span id="estado" class="estado"></span>
+  <button type="button" id="btn-carpeta" class="boton secundario" hidden></button>
+
+  <div class="ancla">
+    <button type="button" id="btn-ajustes" class="icono-btn suelto" data-icono="ajustes" aria-label="Ajustes" title="Tamaño, ancho y carpeta" aria-haspopup="true" aria-expanded="false" aria-controls="panel-ajustes"></button>
+    <div id="panel-ajustes" class="panel derecha" hidden>
+      <div class="ajuste">
+        <div class="etiqueta">Tamaño de la letra</div>
+        <div class="segmentos" id="seg-tam">
+          <button type="button" data-valor="15" aria-label="Pequeña" style="font-size:12px">A</button>
+          <button type="button" data-valor="17" aria-label="Normal" style="font-size:14px">A</button>
+          <button type="button" data-valor="19" aria-label="Grande" style="font-size:16px">A</button>
+          <button type="button" data-valor="22" aria-label="Muy grande" style="font-size:19px">A</button>
+        </div>
+      </div>
+      <div class="ajuste">
+        <div class="etiqueta">Ancho de la hoja</div>
+        <div class="segmentos" id="seg-ancho">
+          <button type="button" data-valor="680">Estrecha</button>
+          <button type="button" data-valor="820">Normal</button>
+          <button type="button" data-valor="1080">Amplia</button>
+        </div>
+      </div>
+      <div class="ajuste" id="fila-carpeta">
+        <div class="etiqueta">Carpeta de respaldo</div>
+        <div class="carpeta-linea">
+          <span id="carpeta-nombre"></span>
+          <button type="button" id="btn-cambiar-carpeta" class="boton secundario">Elegir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="zona">
+  <article id="editor" class="hoja" contenteditable="true" spellcheck="true" writingsuggestions="false" role="textbox" aria-label="Nota" aria-multiline="true" aria-description="Para salir de la hoja con el teclado, pulsa Escape y después Tab."></article>
+</main>
+
+<div id="aviso" class="solo-lector" role="status"></div>
+
+<div id="burbuja" class="burbuja" role="toolbar" aria-label="Formato del texto elegido" hidden>
+  <button type="button" class="icono-btn" data-cmd="bold" data-icono="negrita" aria-label="Negrita" title="Negrita (Ctrl+B)"></button>
+  <button type="button" class="icono-btn" data-cmd="italic" data-icono="cursiva" aria-label="Cursiva" title="Cursiva (Ctrl+I)"></button>
+  <button type="button" class="icono-btn" data-cmd="underline" data-icono="subrayado" aria-label="Subrayado" title="Subrayado (Ctrl+U)"></button>
+  <button type="button" class="icono-btn" data-cmd="strikeThrough" data-icono="tachado" aria-label="Tachado" title="Tachado"></button>
+  <button type="button" class="icono-btn" data-cmd="codigo" data-icono="codigo" aria-label="Código" title="Código (escribe el texto entre `comillas invertidas`)"></button>
+  <span class="separador" aria-hidden="true"></span>
+  <button type="button" class="icono-btn" data-cmd="h2" data-icono="titulo" aria-label="Título" title="Título (# y espacio)"></button>
+  <button type="button" class="icono-btn" data-cmd="h3" data-icono="subtitulo" aria-label="Subtítulo" title="Subtítulo (## y espacio)"></button>
+  <span class="separador" aria-hidden="true"></span>
+  <button type="button" class="icono-btn" data-cmd="vinetas" data-icono="lista" aria-label="Lista" title="Lista (- y espacio)"></button>
+  <button type="button" class="icono-btn" data-cmd="numerada" data-icono="numerada" aria-label="Lista numerada" title="Lista numerada (1. y espacio)"></button>
+  <button type="button" class="icono-btn" data-cmd="tareas" data-icono="tareas" aria-label="Tareas" title="Tareas ([] y espacio)"></button>
+  <span class="separador" aria-hidden="true"></span>
+  <button type="button" class="icono-btn" data-cmd="limpiar" data-icono="limpiar" aria-label="Quitar formato" title="Quitar formato"></button>
+</div>
+
+<div id="menu-bloques" class="menu-bloques" role="listbox" aria-label="Tipo de bloque" hidden></div>
+<div id="pista" class="pista" aria-hidden="true" hidden>Escribe / para elegir un bloque</div>
+<input id="elegir-imagen" type="file" accept="image/*" multiple hidden>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const editor = $('editor');
+
+  /* ---------- Iconos (trazo de 24 px, el mismo grosor en todos) ---------- */
+
+  const ICONOS = {
+    cuaderno: '<rect x="5" y="2.5" width="15" height="19" rx="2.5"/><path d="M15.5 2.5v19M2.5 7h4M2.5 12h4M2.5 17h4"/>',
+    abajo: '<path d="m6 9 6 6 6-6"/>',
+    buscar: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    mas: '<path d="M12 5v14M5 12h14"/>',
+    lapiz: '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>',
+    papelera: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+    ajustes: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+    carpeta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+    titulo: '<path d="M4 5v14M13 5v14M4 12h9"/><path d="M17.5 10 20 8.5V19"/>',
+    subtitulo: '<path d="M4 5v14M13 5v14M4 12h9"/><path d="M17 10.2c.4-1 1.3-1.7 2.4-1.7 1.3 0 2.2.9 2.2 2.1 0 2.4-4.6 4.2-4.6 8.4h4.8"/>',
+    lista: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6" fill="currentColor"/><circle cx="4.5" cy="12" r=".6" fill="currentColor"/><circle cx="4.5" cy="18" r=".6" fill="currentColor"/>',
+    numerada: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 4.5 5.5 4v5"/><path d="M3.8 14.2c.3-.6.8-1 1.4-1 .8 0 1.3.5 1.3 1.2 0 1.3-2.7 2.2-2.7 4.1h2.8"/>',
+    tareas: '<rect x="3" y="4" width="6" height="6" rx="1.5"/><path d="m3.5 16.5 2 2 3.5-4"/><path d="M13 7h8M13 17h8"/>',
+    negrita: '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
+    cursiva: '<path d="M10 5h8M6 19h8M14.5 5l-5 14"/>',
+    subrayado: '<path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/>',
+    tachado: '<path d="M16.5 6.5C15.8 5 14.2 4 12 4 9.2 4 7.5 5.6 7.5 7.6c0 1.6.9 2.6 2.6 3.4M4 12h16M15.3 14.5c.5.6.7 1.3.7 2 0 2.1-1.9 3.5-4.5 3.5-2.4 0-4.1-1-4.9-2.7"/>',
+    limpiar: '<path d="M5 7V5h13v2M11.5 5 9 19M7 19h5"/><path d="m15 14 5 5M20 14l-5 5"/>',
+    codigo: '<path d="m8.5 7.5-4.5 4.5 4.5 4.5M15.5 7.5l4.5 4.5-4.5 4.5"/>',
+    texto: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>',
+    bloqueCodigo: '<rect x="3" y="3.5" width="18" height="17" rx="3"/><path d="m10 9.5-2.5 2.5 2.5 2.5M14 9.5l2.5 2.5-2.5 2.5"/>',
+    cita: '<path d="M10 6.5H6.5a1.5 1.5 0 0 0-1.5 1.5v4h5zM10 12c0 3.2-1.6 5-4.5 5.5M19 6.5h-3.5A1.5 1.5 0 0 0 14 8v4h5zM19 12c0 3.2-1.6 5-4.5 5.5"/>',
+    separadorIcono: '<path d="M3 12h18M7 5.5h10M7 18.5h10"/>',
+    imagen: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>',
+  };
+  const svg = (nombre) =>
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[nombre] || ''}</svg>`;
+  document.querySelectorAll('[data-icono]').forEach((el) => { el.innerHTML = svg(el.dataset.icono); });
+
+  /* ---------- Almacenamiento ---------- */
+
+  const LS_V1 = 'notas.contenido.v1';      // la primera versión: una sola nota
+  const LS_V1_FECHA = 'notas.guardado.v1';
+  const LS_PREFERENCIAS = 'notas.preferencias.v1';
+  const LS_ACTUAL = 'notas.actual.v2';
+  const LS_PENDIENTE = 'notas.pendiente.v2';  // red de seguridad al cerrar la pestaña
+  const MI_PENDIENTE = `${LS_PENDIENTE}.${Math.random().toString(36).slice(2)}`;  // cada pestaña, la suya
+
+  const hayCarpetas = typeof window.showDirectoryPicker === 'function';
+
+  function leerLocal(clave) { try { return localStorage.getItem(clave); } catch { return null; } }
+  function escribirLocal(clave, valor) { try { localStorage.setItem(clave, valor); return true; } catch { return false; } }
+  function borrarLocal(clave) { try { localStorage.removeItem(clave); } catch { /* nada */ } }
+
+  let promesaBase = null;
+  let baseAbierta = null;
+  function base() {
+    if (promesaBase) return promesaBase;
+    promesaBase = new Promise((ok, mal) => {
+      const pedido = indexedDB.open('notas', 2);
+      pedido.onupgradeneeded = () => {
+        const db = pedido.result;
+        if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+        if (!db.objectStoreNames.contains('notas')) db.createObjectStore('notas', { keyPath: 'id' });
+      };
+      pedido.onblocked = () => decirFallo('Cierra las otras pestañas de Notas para continuar');
+      pedido.onsuccess = () => {
+        const db = pedido.result;
+        db.onversionchange = () => db.close();
+        baseAbierta = db;
+        fallo = null;
+        ok(db);
+      };
+      pedido.onerror = () => mal(pedido.error);
+    });
+    return promesaBase;
+  }
+  async function operar(almacen, modo, accion) {
+    const db = await base();
+    return new Promise((ok, mal) => {
+      const t = db.transaction(almacen, modo);
+      const pedido = accion(t.objectStore(almacen));
+      let resultado;
+      if (pedido) pedido.onsuccess = () => { resultado = pedido.result; };
+      t.oncomplete = () => ok(resultado);
+      t.onerror = () => mal(t.error || new Error('Se canceló el guardado'));
+      t.onabort = () => mal(t.error || new Error('Se canceló el guardado'));
+    });
+  }
+  const kvLeer = (clave) => operar('kv', 'readonly', (s) => s.get(clave));
+  const kvEscribir = (clave, valor) => operar('kv', 'readwrite', (s) => s.put(valor, clave));
+  const kvBorrar = (clave) => operar('kv', 'readwrite', (s) => s.delete(clave));
+  const notasDeBase = () => operar('notas', 'readonly', (s) => s.getAll());
+  const borrarDeBase = (id) => operar('notas', 'readwrite', (s) => s.delete(id));
+
+  /* ---------- Dos pestañas abiertas ---------- */
+
+  // Cada pestaña avisa a las demás cuál nota guardó o eliminó. `conocida` es la última versión de la
+  // nota en la base que esta pestaña ha visto.
+  const canal = 'BroadcastChannel' in window ? new BroadcastChannel('notas') : null;
+  const avisarA = (id) => { if (canal) canal.postMessage(id); };
+  const deBase = (r) => ({ ...r, provisional: false, guardadaBase: r.modificada, conocida: r.modificada });
+  const conCambios = (n) => (n === actual && sucio) || n.modificada !== n.conocida;
+
+  // Mirar y escribir van en la misma operación. Si otra pestaña guardó una versión que esta no ha
+  // visto, esa versión pasa a ser una nota aparte en vez de perderse.
+  async function ponerEnBase(nota) {
+    const r = registro(nota);
+    const antes = nota.conocida;
+    let ajena = null;
+    let atrasada = false;
+    try {
+      await operar('notas', 'readwrite', (s) => {
+        const pedido = s.get(r.id);
+        pedido.onsuccess = () => {
+          const hay = pedido.result;
+          // Sin cambios propios no hay nada que escribir: la base ya tiene algo más nuevo, o la nota se eliminó.
+          if (r.modificada === antes && (!hay || hay.modificada !== antes)) { atrasada = true; return; }
+          if (hay && hay.modificada !== nota.conocida && hay.html !== r.html && !estaVacia(hay.html)) {
+            ajena = { ...hay, id: nuevoId(), nombre: nombreLibre(`${hay.nombre} (otra pestaña)`), archivo: null, escrita: 0 };
+            s.put(ajena);
+          }
+          s.put(r);
+          nota.conocida = r.modificada;
+        };
+      });
+    } catch (err) {
+      nota.conocida = antes;
+      throw err;
+    }
+    if (atrasada) { await ponerseAlDia(r.id); return; }
+    avisarA(r.id);
+    if (ajena) {
+      notas.set(ajena.id, deBase(ajena));
+      avisarA(ajena.id);
+      decirNoticia(`Lo que cambió en otra pestaña quedó en "${ajena.nombre}"`);
+    }
+  }
+
+  // Trae lo que cambió en otra pestaña: una nota, o todas si no se dice cuál. Una nota con cambios
+  // sin guardar no se toca; de esa se encarga ponerEnBase.
+  async function ponerseAlDia(id) {
+    // Lo que se guarda o se elimina aquí mientras se lee la base no sale en lo leído.
+    const alEmpezar = new Map([...notas].map(([clave, n]) => [clave, n.conocida]));
+    let leidas;
+    try {
+      leidas = id ? [await operar('notas', 'readonly', (s) => s.get(id))] : await notasDeBase();
+    } catch { return; }
+    const enBase = new Map(leidas.filter(Boolean).map((r) => [r.id, r]));
+    for (const cual of id ? [id] : new Set([...notas.keys(), ...enBase.keys()])) {
+      const r = enBase.get(cual);
+      const n = notas.get(cual);
+      if (!n) {
+        if (r && !alEmpezar.has(cual)) notas.set(cual, deBase(r));
+      } else if (!conCambios(n)) {
+        if (!r) {
+          if (n.conocida !== alEmpezar.get(cual)) continue;
+          notas.delete(cual);
+          if (n === actual) { actual = null; abrirNota(masReciente() || crearNota('Nota nueva', '', true)); }
+        } else {
+          const esNueva = r.modificada > n.conocida;
+          if (r.modificada >= n.conocida) Object.assign(n, deBase(r));
+          if (esNueva && n === actual) refrescar(n);
+        }
+      }
+    }
+    if (!panelNotas.hidden && !editandoId && !borrandoId) pintarLista();
+  }
+
+  /* ---------- Notas en memoria ---------- */
+
+  const notas = new Map();
+  let actual = null;
+  let sucio = false;       // el editor tiene cambios que aún no pasaron a actual.html
+  let eliminadas = [];     // [{ id, archivo }] por borrar de la carpeta
+
+  const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  function capturar() {
+    if (sucio && actual) { actual.html = editor.innerHTML.replace(/​|<\/?span>/g, ''); sucio = false; }
+  }
+  function registro(n) {
+    if (n === actual) capturar();
+    return { id: n.id, nombre: n.nombre, html: n.html, creada: n.creada, modificada: n.modificada, escrita: n.escrita || 0, archivo: n.archivo || null };
+  }
+  function crearNota(nombre, html = '', provisional = false) {
+    const ahora = Date.now();
+    const n = { id: nuevoId(), nombre, html, creada: ahora, modificada: ahora, escrita: 0, archivo: null, provisional };
+    notas.set(n.id, n);
+    return n;
+  }
+  function nombreLibre(base) {
+    const usados = new Set([...notas.values()].map((n) => n.nombre.toLowerCase()));
+    if (!usados.has(base.toLowerCase())) return base;
+    for (let i = 2; ; i++) if (!usados.has(`${base} ${i}`.toLowerCase())) return `${base} ${i}`;
+  }
+  const ordenadas = () => [...notas.values()].sort((a, b) => b.modificada - a.modificada);
+  const masReciente = () => ordenadas()[0] || null;
+
+  function cuerpoDe(html) { return new DOMParser().parseFromString(html || '', 'text/html').body; }
+  function estaVacia(html) { const c = cuerpoDe(html); return !c.textContent.trim() && !c.querySelector('img'); }
+  // El texto seguido, con un espacio entre líneas: sin él, la última palabra de una se pega a la siguiente.
+  function textoSeguido(html) {
+    const cuerpo = cuerpoDe(html);
+    cuerpo.querySelectorAll('div, li, ul, ol, h2, h3, pre, blockquote, br').forEach((el) => { el.before(' '); el.after(' '); });
+    return cuerpo.textContent.replace(/\s+/g, ' ').trim();
+  }
+  function textoDe(n) {
+    if (n === actual) capturar();
+    if (n._textoDe !== n.modificada) {
+      n._texto = textoSeguido(n.html);
+      n._textoDe = n.modificada;
+    }
+    return n._texto;
+  }
+
+  /* ---------- Guardar ---------- */
+
+  let ultimoLocal = null;
+  let relojBase = null;
+  let relojCarpeta = null;
+  let sinGuardarDesde = 0;
+
+  function marcarCambio() {
+    if (!actual) return;
+    sucio = true;
+    actual.modificada = Date.now();
+    actual.provisional = false;
+    pintarVacia();
+    pintarAvance();
+    // Se guarda en cada pausa y, si no hay pausas, cada 3 segundos.
+    if (!sinGuardarDesde) sinGuardarDesde = Date.now();
+    clearTimeout(relojBase);
+    relojBase = setTimeout(() => guardarEnBase(actual), Math.max(0, Math.min(300, sinGuardarDesde + 3000 - Date.now())));
+    clearTimeout(relojCarpeta);
+    relojCarpeta = setTimeout(escribirCarpeta, 2000);
+  }
+
+  // Si falta espacio, el navegador puede borrar lo que guardan las páginas: se le pide que deje las notas.
+  let permanenciaPedida = false;
+  function pedirPermanencia() {
+    if (permanenciaPedida || !navigator.storage || !navigator.storage.persist) return;
+    permanenciaPedida = true;
+    navigator.storage.persist().catch(() => {});
+  }
+
+  async function guardarEnBase(n) {
+    if (!n || n.provisional) return;
+    sinGuardarDesde = 0;
+    const marca = n.modificada;
+    try {
+      await ponerEnBase(n);
+    } catch (err) {
+      decirFallo(`No se pudo guardar en el navegador: ${err.message}`);
+      return;
+    }
+    fallo = null;
+    pedirPermanencia();
+    n.guardadaBase = Math.max(n.guardadaBase || 0, marca);
+    ultimoLocal = new Date();
+    if (miPendiente && miPendiente.id === n.id && miPendiente.modificada <= marca) {
+      if (miPendiente.enBase) kvBorrar(MI_PENDIENTE).catch(() => {});
+      borrarLocal(MI_PENDIENTE);
+      miPendiente = null;
+    }
+    pintarEstado();
+  }
+
+  // Al cerrar o esconder la pestaña: lo de la nota abierta va también a localStorage, que es
+  // instantáneo, por si el navegador no alcanza a terminar el guardado en la base. Una nota con muchas
+  // imágenes no cabe ahí: va aparte a la base, sin esperar respuesta. Devuelve si quedó a salvo.
+  let miPendiente = null;
+  function dejarPendiente() {
+    if (!actual || actual.provisional) return true;
+    capturar();
+    if (actual.modificada <= (actual.guardadaBase || 0)) return true;
+    const r = { ...registro(actual), conocida: actual.conocida };
+    const cupo = escribirLocal(MI_PENDIENTE, JSON.stringify(r));
+    miPendiente = { id: r.id, modificada: r.modificada, enBase: !cupo };
+    if (cupo) return true;
+    borrarLocal(MI_PENDIENTE);
+    try {
+      const paso = baseAbierta.transaction('kv', 'readwrite');
+      paso.objectStore('kv').put(r, MI_PENDIENTE);
+      paso.commit();
+    } catch { /* queda el guardado normal */ }
+    return false;
+  }
+  function alCerrar() {
+    if (!actual) return;
+    dejarPendiente();
+    guardarEnBase(actual);
+    escribirCarpeta();
+  }
+  window.addEventListener('pagehide', alCerrar);
+  // Con una nota pesada a medio guardar, el navegador pregunta antes de cerrar y le da tiempo de terminar.
+  window.addEventListener('beforeunload', (e) => { if (!dejarPendiente()) e.preventDefault(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') alCerrar(); else mirarOtras(); });
+
+  // Lo que otra pestaña dejó sin guardar al cerrarse.
+  async function aplicarPendientes() {
+    const locales = Object.keys(localStorage).filter((k) => k.startsWith(LS_PENDIENTE) && k !== MI_PENDIENTE);
+    const enBase = (await operar('kv', 'readonly', (s) => s.getAllKeys(IDBKeyRange.bound(LS_PENDIENTE, `${LS_PENDIENTE}~`))))
+      .filter((k) => k !== MI_PENDIENTE);
+    const pendientes = [];
+    for (const k of locales) { try { pendientes.push(JSON.parse(leerLocal(k))); } catch { /* no se puede leer */ } }
+    for (const k of enBase) pendientes.push(await kvLeer(k));
+    pendientes.sort((a, b) => a && b ? a.modificada - b.modificada : 0);
+    for (const p of pendientes) if (p && p.id) await recuperar(p);
+    locales.forEach(borrarLocal);
+    for (const k of enBase) await kvBorrar(k);
+  }
+  async function recuperar(p) {
+    const n = notas.get(p.id);
+    if (!n) {
+      if (eliminadas.some((e) => e.id === p.id)) return;
+      notas.set(p.id, { ...p, provisional: false });
+      await ponerEnBase(notas.get(p.id));
+      return;
+    }
+    if (n === actual) capturar();
+    const masNueva = p.modificada > n.modificada;
+    if (p.modificada === n.modificada || (p.html === n.html && !masNueva)) return;
+    if (masNueva && !conCambios(n)) {
+      Object.assign(n, { html: p.html, nombre: p.nombre, modificada: p.modificada, conocida: p.conocida || n.conocida });
+      if (n === actual) refrescar(n);
+      await ponerEnBase(n);
+      return;
+    }
+    // Las dos versiones tienen algo que la otra no: la recuperada queda aparte. Su id sale de la nota
+    // y la hora, para que dos pestañas que la recuperen a la vez no hagan dos.
+    const id = `${p.id}r${p.modificada.toString(36)}`;
+    if (estaVacia(p.html) || notas.has(id) || [...notas.values()].some((x) => x.html === p.html)) return;
+    const copia = { ...p, id, nombre: nombreLibre(`${p.nombre} (recuperada)`), archivo: null, escrita: 0, provisional: false, conocida: 0 };
+    notas.set(id, copia);
+    await ponerEnBase(copia);
+    decirNoticia(`Lo que faltó por guardar quedó en "${copia.nombre}"`);
+  }
+  const mirarOtras = () => ponerseAlDia().then(aplicarPendientes).catch(() => { /* se intenta la próxima vez */ });
+  // Otra pestaña dejó algo pendiente. Si sigue viva lo guarda ella misma en un momento.
+  window.addEventListener('storage', (e) => { if (e.key && e.key.startsWith(LS_PENDIENTE) && e.newValue) setTimeout(mirarOtras, 1000); });
+
+  /* ---------- Carpeta de respaldo ---------- */
+
+  let carpeta = null;
+  let permiso = 'ninguno';
+  let errorCarpeta = null;
+  let ultimoArchivo = null;
+  let escribiendo = false;
+  let otraVez = false;
+
+  // La lista se cambia dentro de la base, para no pisar lo que otra pestaña haya eliminado.
+  async function cambiarEliminadas(cambio) {
+    let lista = [];
+    await operar('kv', 'readwrite', (s) => {
+      const pedido = s.get('eliminadas');
+      pedido.onsuccess = () => { lista = cambio(pedido.result || []); s.put(lista, 'eliminadas'); };
+    });
+    eliminadas = lista;
+  }
+
+  const hora = (f) => f.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
+  const dos = (x) => String(x).padStart(2, '0');
+  function hoyIso() { const d = new Date(); return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`; }
+  const iso = (t) => new Date(t).toISOString();
+  const escapar = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function slug(t) {
+    return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'nota';
+  }
+  const nombreArchivo = (n) => `${slug(n.nombre)}-${n.id}.html`;
+
+  function documentoCompleto(n) {
+    const r = registro(n);
+    return `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<meta name="nota-id" content="${escapar(r.id)}">
+<meta name="nota-nombre" content="${escapar(r.nombre)}">
+<meta name="creada" content="${iso(r.creada)}">
+<meta name="modificada" content="${iso(r.modificada)}">
+<title>${escapar(r.nombre)}</title>
+<style>
+body{font:17px/1.6 "Segoe UI",system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 16px;color:#1d1d1f}
+img{max-width:100%;height:auto;border-radius:10px}
+ul.tareas{list-style:none;padding-left:0}
+ul.tareas>li::before{content:"\\2610  "}
+ul.tareas>li[data-hecho="si"]{color:#5f5f64;text-decoration:line-through}
+ul.tareas>li[data-hecho="si"]::before{content:"\\2611  "}
+code,pre{font-family:"Cascadia Mono",Consolas,monospace;font-size:.86em}
+code{background:#ececec;padding:.1em .35em;border-radius:5px}
+pre{background:#ececec;padding:14px 18px;border-radius:10px;white-space:pre-wrap}
+pre code{background:none;padding:0}
+blockquote{margin:.7em 0;padding-left:1.2em;color:#5f5f64;font-style:italic}
+hr{border:0;height:1px;background:#d6d6d6;margin:1.4em 0}
+</style>
+</head>
+<body>
+<h1>${escapar(r.nombre)}</h1>
+<main id="notas">${r.html}</main>
+</body>
+</html>
+`;
+  }
+
+  async function escribirArchivo(dir, nombre, texto) {
+    const manejador = await dir.getFileHandle(nombre, { create: true });
+    const escritor = await manejador.createWritable();
+    await escritor.write(texto);
+    await escritor.close();
+  }
+
+  async function escribirCarpeta() {
+    clearTimeout(relojCarpeta);
+    if (!carpeta || permiso !== 'granted') return;
+    if (escribiendo) { otraVez = true; return; }
+    escribiendo = true;
+    try {
+      capturar();
+      const dirNotas = await carpeta.getDirectoryHandle('notas', { create: true });
+      eliminadas = (await kvLeer('eliminadas')) || [];
+      for (const e of eliminadas) {
+        if (e.archivo) {
+          try { await dirNotas.removeEntry(e.archivo); } catch (err) { if (err.name !== 'NotFoundError') throw err; }
+        }
+        await cambiarEliminadas((lista) => lista.filter((x) => x.id !== e.id || x.archivo !== e.archivo));
+      }
+      const pendientes = [...notas.values()].filter((n) => !n.provisional && n.escrita !== n.modificada);
+      if (pendientes.length) {
+        const copias = await carpeta.getDirectoryHandle('copias', { create: true });
+        const delDia = await copias.getDirectoryHandle(hoyIso(), { create: true });
+        for (const n of pendientes) {
+          const marca = n.modificada;
+          const archivo = nombreArchivo(n);
+          const doc = documentoCompleto(n);
+          await escribirArchivo(dirNotas, archivo, doc);
+          await escribirArchivo(delDia, archivo, doc);
+          if (!notas.has(n.id)) {  // la eliminaron mientras se escribía
+            await cambiarEliminadas((lista) => [...lista, { id: n.id, archivo }]);
+            otraVez = true;
+            continue;
+          }
+          if (n.archivo && n.archivo !== archivo) {
+            try { await dirNotas.removeEntry(n.archivo); } catch { /* ya no estaba */ }
+          }
+          n.archivo = archivo;
+          n.escrita = marca;
+          await ponerEnBase(n);
+        }
+      }
+      ultimoArchivo = new Date();
+      errorCarpeta = null;
+    } catch (err) {
+      if (err && err.name === 'NotAllowedError') permiso = 'prompt';
+      else { errorCarpeta = err; $('aviso').textContent = 'No se pudo escribir en la carpeta de respaldo'; }
+    } finally {
+      escribiendo = false;
+      pintarEstado();
+      if (otraVez) { otraVez = false; escribirCarpeta(); }
+    }
+  }
+
+  async function leerHtml(manejador) {
+    const archivo = await manejador.getFile();
+    return { doc: new DOMParser().parseFromString(await archivo.text(), 'text/html'), archivo };
+  }
+
+  async function leerCarpeta(dir) {
+    const encontradas = [];
+    let dirNotas = null;
+    try { dirNotas = await dir.getDirectoryHandle('notas'); } catch { dirNotas = null; }
+    if (dirNotas) {
+      for await (const [nombre, manejador] of dirNotas.entries()) {
+        if (manejador.kind !== 'file' || !/\.html$/i.test(nombre)) continue;
+        try {
+          const { doc, archivo } = await leerHtml(manejador);
+          const meta = (k) => { const m = doc.querySelector(`meta[name="${k}"]`); return m ? m.getAttribute('content') : null; };
+          const id = meta('nota-id');
+          if (!/^[a-z0-9]+$/i.test(id || '')) continue;
+          const fecha = (k) => { const t = Date.parse(meta(k) || ''); return Number.isNaN(t) ? archivo.lastModified : t; };
+          encontradas.push({
+            id,
+            nombre: meta('nota-nombre') || nombre.replace(/\.html$/i, ''),
+            html: limpiarHtml((doc.getElementById('notas') || doc.body).innerHTML),
+            creada: fecha('creada'),
+            modificada: fecha('modificada'),
+            archivo: nombre,
+          });
+        } catch { /* un archivo que no se puede leer no frena a los demás */ }
+      }
+    }
+    // La primera versión guardaba una sola nota en notas-actuales.html.
+    let vieja = null;
+    try {
+      const { doc, archivo } = await leerHtml(await dir.getFileHandle('notas-actuales.html'));
+      const m = doc.querySelector('meta[name="guardado"]');
+      const t = Date.parse(m ? m.getAttribute('content') : '');
+      vieja = { html: limpiarHtml((doc.getElementById('notas') || doc.body).innerHTML), modificada: Number.isNaN(t) ? archivo.lastModified : t };
+    } catch { vieja = null; }
+    return { encontradas, vieja };
+  }
+
+  // La página manda. De la carpeta solo entra lo que la página no tiene (se borraron los datos
+  // del navegador, o la carpeta trae notas de otra copia) o lo que en la carpeta es más nuevo.
+  async function sincronizar(dir) {
+    let leido;
+    const borradas = new Set();
+    const anotarBorradas = async () => ((await kvLeer('eliminadas')) || []).forEach((e) => borradas.add(e.id));
+    // Antes y después de leer: otra pestaña puede eliminar una nota en ese rato.
+    try { await anotarBorradas(); leido = await leerCarpeta(dir); await anotarBorradas(); } catch (err) { errorCarpeta = err; return; }
+    capturar();
+    const habiaNotas = [...notas.values()].some((n) => !n.provisional);
+    let entraron = 0;
+    for (const f of leido.encontradas) {
+      if (borradas.has(f.id)) continue;
+      const local = notas.get(f.id);
+      if (!local) {
+        const n = { ...f, escrita: f.modificada, provisional: false };
+        notas.set(n.id, n);
+        await ponerEnBase(n);
+        entraron++;
+      } else if (f.modificada > local.modificada) {
+        Object.assign(local, { nombre: f.nombre, html: f.html, modificada: f.modificada, escrita: f.modificada, archivo: f.archivo });
+        if (local === actual) refrescar(local);
+        await ponerEnBase(local);
+        entraron++;
+      } else if (f.modificada === local.modificada) {
+        local.escrita = f.modificada;
+        local.archivo = f.archivo;
+      }
+    }
+    if (!habiaNotas && !leido.encontradas.length && leido.vieja) {
+      const n = crearNota('Pendientes', leido.vieja.html);
+      n.creada = n.modificada = leido.vieja.modificada;
+      await ponerEnBase(n);
+      entraron++;
+    }
+    if (entraron && actual && actual.provisional && estaVacia(actual.html)) {
+      notas.delete(actual.id);
+      actual = null;
+      abrirNota(masReciente());
+    }
+    if (!$('panel-notas').hidden) pintarLista();
+  }
+
+  async function elegirCarpeta() {
+    let dir;
+    try {
+      dir = await window.showDirectoryPicker({ id: 'notas', mode: 'readwrite', startIn: carpeta || 'desktop' });
+    } catch (err) {
+      if (err && err.name !== 'AbortError') decirNoticia(`No se pudo abrir la carpeta: ${err.message}`);
+      return;
+    }
+    carpeta = dir;
+    permiso = 'granted';
+    errorCarpeta = null;
+    try { await kvEscribir('carpeta', dir); } catch { /* se pedirá otra vez al reabrir */ }
+    // Carpeta nueva: todas las notas se escriben en ella.
+    notas.forEach((n) => { n.escrita = 0; });
+    await sincronizar(dir);
+    escribirCarpeta();
+  }
+
+  async function reconectar() {
+    try { permiso = await carpeta.requestPermission({ mode: 'readwrite' }); } catch { permiso = 'prompt'; }
+    errorCarpeta = null;
+    if (permiso === 'granted') {
+      await sincronizar(carpeta);
+      escribirCarpeta();
+    }
+    pintarEstado();
+  }
+
+  function accionCarpeta() {
+    if (carpeta && permiso !== 'granted') reconectar();
+    else if (carpeta && errorCarpeta) { errorCarpeta = null; escribirCarpeta(); }
+    else elegirCarpeta();
+  }
+  $('btn-carpeta').addEventListener('click', accionCarpeta);
+  $('btn-cambiar-carpeta').addEventListener('click', () => { cerrarPaneles(); elegirCarpeta(); });
+
+  // Un fallo se queda en pantalla hasta que se arregle; una noticia, unos segundos. Los dos se anuncian.
+  let fallo = null;
+  let noticia = null;
+  let relojNoticia = null;
+  function decirFallo(texto) {
+    if (texto !== fallo) $('aviso').textContent = texto;
+    fallo = texto;
+    pintarEstado();
+  }
+  function decirNoticia(texto) {
+    noticia = texto;
+    $('aviso').textContent = texto;
+    clearTimeout(relojNoticia);
+    relojNoticia = setTimeout(() => { noticia = null; pintarEstado(); }, 8000);
+    pintarEstado();
+  }
+
+  function pintarEstado(texto) {
+    const estado = $('estado');
+    const boton = $('btn-carpeta');
+    let mensaje = '';
+    let detalle = '';
+    let accion = null;
+    let primario = false;
+    let importante = false;
+
+    if (texto) mensaje = texto;
+    else if (!hayCarpetas) mensaje = ultimoLocal ? `Guardado ${hora(ultimoLocal)}` : 'Se guarda en este navegador';
+    else if (!carpeta) { mensaje = 'Solo en este navegador'; accion = 'Elegir carpeta'; }
+    else if (permiso !== 'granted') { mensaje = 'Sin respaldo en la carpeta'; accion = 'Reconectar'; primario = true; }
+    else if (errorCarpeta) {
+      mensaje = `No se pudo escribir en "${carpeta.name}"`;
+      detalle = errorCarpeta.message || errorCarpeta.name || '';
+      accion = 'Reintentar';
+      primario = true;
+      importante = true;
+    } else {
+      const cuando = ultimoArchivo && ultimoLocal ? (ultimoArchivo > ultimoLocal ? ultimoArchivo : ultimoLocal) : (ultimoArchivo || ultimoLocal);
+      mensaje = cuando ? `Guardado ${hora(cuando)}` : 'Guardado';
+      detalle = `En este navegador y en la carpeta "${carpeta.name}"`;
+    }
+
+    if (fallo || noticia) { mensaje = fallo || noticia; detalle = ''; importante = true; }
+    estado.textContent = mensaje;
+    estado.title = detalle;
+    estado.classList.toggle('importante', importante);
+    boton.hidden = !accion;
+    if (accion) {
+      boton.className = `boton ${primario ? 'primario' : 'secundario'}`;
+      boton.innerHTML = `${svg('carpeta')}<span>${accion}</span>`;
+      boton.title = primario ? 'Dale permiso a la página para escribir en tu carpeta de respaldo' : 'Elige la carpeta donde se guarda una copia de tus notas';
+    }
+
+    $('fila-carpeta').hidden = !hayCarpetas;
+    $('carpeta-nombre').textContent = carpeta
+      ? `"${carpeta.name}"${permiso !== 'granted' ? ' (sin permiso)' : ''}`
+      : 'Ninguna, solo el navegador';
+    $('btn-cambiar-carpeta').textContent = carpeta ? 'Cambiar' : 'Elegir';
+    ajustarBarra();
+  }
+
+  /* ---------- Abrir, crear, renombrar y eliminar notas ---------- */
+
+  function pintarVacia() {
+    const vacia = !editor.textContent.trim() && !editor.querySelector('img, li, h2, h3, pre, hr, blockquote');
+    editor.classList.toggle('vacia', vacia);
+  }
+
+  function pintarAvance() {
+    const avance = $('avance');
+    const total = editor.querySelectorAll('ul.tareas > li').length;
+    const hechas = editor.querySelectorAll('ul.tareas > li[data-hecho="si"]').length;
+    const cambia = avance.hidden === total > 0;
+    avance.hidden = !total;
+    avance.lastElementChild.textContent = `${hechas} de ${total} ${total === 1 ? 'tarea' : 'tareas'}`;
+    avance.style.setProperty('--parte', total ? hechas / total : 0);
+    if (cambia) ajustarBarra();
+  }
+
+  function mostrar(n) {
+    editor.innerHTML = n.html || '<div><br></div>';
+    sucio = false;
+    porDeshacer = [];
+    $('nombre-nota').textContent = n.nombre;
+    document.title = `${n.nombre} | Notas`;
+    pintarVacia();
+    pintarAvance();
+    ajustarBarra();
+  }
+
+  // La nota abierta cambió por fuera: se vuelve a mostrar sin sacar el cursor de la hoja.
+  function refrescar(n) {
+    const escribiendoAqui = document.activeElement === editor;
+    mostrar(n);
+    if (escribiendoAqui) ponerCursorEn(editor, true);
+  }
+
+  function abrirNota(n) {
+    if (actual && actual !== n) {
+      capturar();
+      if (actual.provisional && estaVacia(actual.html)) notas.delete(actual.id);
+      else guardarEnBase(actual);
+    }
+    actual = n;
+    mostrar(n);
+    escribirLocal(LS_ACTUAL, n.id);
+    window.scrollTo(0, 0);
+  }
+
+  async function renombrar(n, nombre) {
+    nombre = nombre.replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!nombre || nombre === n.nombre) return;
+    if (n === actual) capturar();
+    n.nombre = nombre;
+    n.modificada = Date.now();
+    n.provisional = false;
+    if (n === actual) { $('nombre-nota').textContent = nombre; document.title = `${nombre} | Notas`; ajustarBarra(); }
+    await guardarEnBase(n);
+    escribirCarpeta();
+  }
+
+  async function eliminarNota(n) {
+    notas.delete(n.id);
+    if (!n.provisional) {
+      try { await borrarDeBase(n.id); avisarA(n.id); } catch { /* si falla, vuelve a aparecer al recargar */ }
+      if (carpeta || n.archivo) {
+        const suya = { id: n.id, archivo: n.archivo || nombreArchivo(n) };
+        try { await cambiarEliminadas((lista) => [...lista, suya]); } catch { /* lo mismo */ }
+      }
+    }
+    if (actual === n) {
+      actual = null;
+      abrirNota(masReciente() || crearNota('Nota nueva', '', true));
+    }
+    escribirCarpeta();
+  }
+
+  /* ---------- Panel de notas ---------- */
+
+  const panelNotas = $('panel-notas');
+  const btnNotas = $('btn-notas');
+  const campoBuscar = $('buscar');
+  const listaNotas = $('lista-notas');
+  const panelAjustes = $('panel-ajustes');
+  const btnAjustes = $('btn-ajustes');
+  let editandoId = null;
+  let borrandoId = null;
+
+  function sinTildes(t) { return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+
+  function fechaCorta(t) {
+    const d = new Date(t);
+    const hoy = new Date();
+    const ayer = new Date(); ayer.setDate(hoy.getDate() - 1);
+    const mismoDia = (a, b) => a.toDateString() === b.toDateString();
+    if (mismoDia(d, hoy)) return `hoy, ${hora(d)}`;
+    if (mismoDia(d, ayer)) return `ayer, ${hora(d)}`;
+    const opciones = { day: 'numeric', month: 'short' };
+    if (d.getFullYear() !== hoy.getFullYear()) opciones.year = 'numeric';
+    return d.toLocaleDateString('es-CO', opciones);
+  }
+
+  function boton(clase, icono, etiqueta, alClic) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = clase;
+    if (icono) b.innerHTML = svg(icono);
+    b.setAttribute('aria-label', etiqueta);
+    b.title = etiqueta;
+    b.addEventListener('click', alClic);
+    return b;
+  }
+
+  function pintarLista() {
+    const consulta = sinTildes(campoBuscar.value.trim());
+    listaNotas.replaceChildren();
+    let visibles = 0;
+
+    for (const n of ordenadas()) {
+      const enNombre = !consulta || sinTildes(n.nombre).includes(consulta);
+      let extracto = '';
+      if (!enNombre) {
+        const texto = textoDe(n);
+        const pos = sinTildes(texto).indexOf(consulta);
+        if (pos < 0) continue;
+        const desde = Math.max(0, pos - 24);
+        extracto = (desde > 0 ? '…' : '') + texto.slice(desde, pos + consulta.length + 40);
+      }
+      visibles++;
+
+      const fila = document.createElement('li');
+      fila.className = 'fila' + (n === actual ? ' actual' : '');
+      fila.dataset.id = n.id;
+
+      if (editandoId === n.id) {
+        const campo = document.createElement('input');
+        campo.value = n.nombre;
+        campo.setAttribute('aria-label', 'Nombre de la nota');
+        campo.maxLength = 80;
+        let hecho = false;
+        const terminar = async (guardar, cerrar) => {
+          if (hecho) return;
+          hecho = true;
+          editandoId = null;
+          const nombre = campo.value;
+          // Primero se cierra o se repinta, para que lo que se escriba enseguida vaya a la hoja.
+          if (cerrar) cerrarPaneles(true);
+          if (guardar) await renombrar(n, nombre);
+          if (!cerrar && !panelNotas.hidden) pintarLista();
+        };
+        campo.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); terminar(true, true); }
+          if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); terminar(false, false).then(() => enfocarFila(n.id, '.renombrar')); }
+        });
+        campo.addEventListener('blur', () => terminar(true, false));
+        fila.append(campo);
+        listaNotas.append(fila);
+        requestAnimationFrame(() => { campo.focus(); campo.select(); });
+        continue;
+      }
+
+      if (borrandoId === n.id) {
+        fila.classList.add('confirmar');
+        const p = document.createElement('p');
+        p.textContent = `¿Eliminar "${n.nombre}"?`;
+        if (carpeta && n.archivo) {
+          const s = document.createElement('small');
+          s.textContent = 'Las copias de cada día siguen en la carpeta de respaldo.';
+          p.append(s);
+        }
+        const si = boton('boton primario', null, 'Eliminar', async () => {
+          borrandoId = null;
+          await eliminarNota(n);
+          $('aviso').textContent = `Eliminada: ${n.nombre}`;
+          if (panelNotas.hidden) return;
+          pintarLista();
+          campoBuscar.focus();
+        });
+        si.textContent = 'Eliminar';
+        const no = boton('boton secundario', null, 'Cancelar', () => { borrandoId = null; pintarLista(); enfocarFila(n.id, '.eliminar'); });
+        no.textContent = 'Cancelar';
+        fila.append(p, si, no);
+        listaNotas.append(fila);
+        requestAnimationFrame(() => no.focus());
+        continue;
+      }
+
+      const abrir = boton('abrir', null, `Abrir ${n.nombre}`, () => { abrirNota(n); cerrarPaneles(true); });
+      abrir.removeAttribute('title');
+      abrir.removeAttribute('aria-label');  // que se oiga también la fecha
+      const nombre = document.createElement('span');
+      nombre.className = 'nombre';
+      nombre.textContent = n.nombre;
+      const detalle = document.createElement('span');
+      detalle.className = 'detalle';
+      detalle.textContent = extracto || (n.provisional ? 'sin escribir todavía' : fechaCorta(n.modificada));
+      abrir.append(nombre, detalle);
+
+      fila.append(
+        abrir,
+        boton('icono-btn renombrar', 'lapiz', `Cambiar el nombre de ${n.nombre}`, () => { editandoId = n.id; borrandoId = null; pintarLista(); }),
+        boton('icono-btn eliminar', 'papelera', `Eliminar ${n.nombre}`, () => { borrandoId = n.id; editandoId = null; pintarLista(); }),
+      );
+      listaNotas.append(fila);
+    }
+
+    if (!visibles) {
+      const li = document.createElement('li');
+      li.className = 'vacio';
+      li.textContent = consulta ? `Ninguna nota tiene "${campoBuscar.value.trim()}".` : 'Todavía no hay notas.';
+      listaNotas.append(li);
+    }
+  }
+
+  // Al repintar la lista desaparece el botón que tenía el foco: vuelve al mismo botón de esa fila.
+  function enfocarFila(id, cual) {
+    const fila = [...listaNotas.children].find((f) => f.dataset.id === id);
+    ((fila && fila.querySelector(cual)) || campoBuscar).focus();
+  }
+
+  function abrirPanelNotas() {
+    cerrarPaneles(false);
+    capturar();
+    editandoId = null;
+    borrandoId = null;
+    campoBuscar.value = '';
+    panelNotas.hidden = false;
+    btnNotas.setAttribute('aria-expanded', 'true');
+    pintarLista();
+    campoBuscar.focus();
+  }
+  function abrirPanelAjustes() {
+    cerrarPaneles(false);
+    pintarEstado();
+    panelAjustes.hidden = false;
+    btnAjustes.setAttribute('aria-expanded', 'true');
+  }
+  function cerrarPaneles(volverAlEditor) {
+    panelNotas.hidden = true;
+    panelAjustes.hidden = true;
+    btnNotas.setAttribute('aria-expanded', 'false');
+    btnAjustes.setAttribute('aria-expanded', 'false');
+    editandoId = null;
+    borrandoId = null;
+    if (volverAlEditor) editor.focus();
+  }
+
+  btnNotas.addEventListener('click', () => (panelNotas.hidden ? abrirPanelNotas() : cerrarPaneles(true)));
+  btnAjustes.addEventListener('click', () => (panelAjustes.hidden ? abrirPanelAjustes() : cerrarPaneles(false)));
+  campoBuscar.addEventListener('input', pintarLista);
+  campoBuscar.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const primera = listaNotas.querySelector('.abrir');
+      if (primera) primera.click();
+    }
+  });
+  $('nueva-nota').addEventListener('click', () => {
+    const n = crearNota(nombreLibre('Nota nueva'));
+    guardarEnBase(n);
+    abrirNota(n);
+    campoBuscar.value = '';
+    editandoId = n.id;
+    pintarLista();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    const dentro = (el) => el.contains(e.target);
+    if (!panelNotas.hidden && !dentro(panelNotas) && !dentro(btnNotas)) cerrarPaneles(false);
+    if (!panelAjustes.hidden && !dentro(panelAjustes) && !dentro(btnAjustes)) cerrarPaneles(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && (!panelNotas.hidden || !panelAjustes.hidden)) {
+      const eraNotas = !panelNotas.hidden;
+      cerrarPaneles(false);
+      (eraNotas ? btnNotas : btnAjustes).focus();
+    }
+  });
+
+  /* ---------- Pegado limpio e imágenes ---------- */
+
+  const DESCARTAR = new Set(['SCRIPT', 'STYLE', 'META', 'LINK', 'TITLE', 'HEAD', 'SVG', 'IFRAME', 'OBJECT', 'EMBED', 'VIDEO', 'AUDIO', 'CANVAS', 'INPUT', 'BUTTON', 'SELECT', 'TEXTAREA', 'NOSCRIPT', 'TEMPLATE']);
+  const SIMPLES = {
+    B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', S: 's', STRIKE: 's', DEL: 's',
+    H1: 'h2', H2: 'h2', H3: 'h3', H4: 'h3', H5: 'h3', H6: 'h3',
+    UL: 'ul', OL: 'ol', LI: 'li', P: 'div', DIV: 'div', TR: 'div', BLOCKQUOTE: 'blockquote',
+    BR: 'br', CODE: 'code', PRE: 'pre', HR: 'hr',
+  };
+  const IMAGEN_VALIDA = /^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+/=\s]+$/i;
+
+  function envolturasDeEstilo(el) {
+    const est = el.style;
+    const lista = [];
+    const peso = est.fontWeight;
+    if (peso === 'bold' || parseInt(peso, 10) >= 600) lista.push('b');
+    if (est.fontStyle === 'italic') lista.push('i');
+    const deco = est.textDecoration || est.textDecorationLine || '';
+    if (deco.includes('underline')) lista.push('u');
+    if (deco.includes('line-through')) lista.push('s');
+    return lista;
+  }
+
+  function limpiarNodo(origen, destino) {
+    for (const hijo of Array.from(origen.childNodes)) {
+      if (hijo.nodeType === Node.TEXT_NODE) { destino.appendChild(document.createTextNode(hijo.nodeValue)); continue; }
+      if (hijo.nodeType !== Node.ELEMENT_NODE) continue;
+      const tag = hijo.tagName.toUpperCase();
+      if (DESCARTAR.has(tag)) continue;
+
+      if (tag === 'IMG') {
+        const src = hijo.getAttribute('src') || '';
+        if (IMAGEN_VALIDA.test(src)) {
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = 'Imagen';
+          destino.appendChild(img);
+        }
+        continue;
+      }
+
+      // Google Docs envuelve todo en <b style="font-weight:normal">.
+      const pesoNormal = (tag === 'B' || tag === 'STRONG') && /normal|^[1-5]00$/.test(hijo.style.fontWeight);
+      let nuevo = null;
+      if (tag === 'A') {
+        const href = hijo.getAttribute('href') || '';
+        if (/^(https?:|mailto:)/i.test(href)) { nuevo = document.createElement('a'); nuevo.href = href; }
+      } else if (SIMPLES[tag] && !pesoNormal) {
+        nuevo = document.createElement(SIMPLES[tag]);
+        if (tag === 'UL' && hijo.classList.contains('tareas')) nuevo.className = 'tareas';
+        if (tag === 'LI' && hijo.getAttribute('data-hecho') === 'si') nuevo.setAttribute('data-hecho', 'si');
+      }
+
+      let punta = destino;
+      if (nuevo) { destino.appendChild(nuevo); punta = nuevo; }
+      for (const t of (tag === 'SPAN' || tag === 'FONT' || pesoNormal ? envolturasDeEstilo(hijo) : [])) {
+        const envoltura = document.createElement(t);
+        punta.appendChild(envoltura);
+        punta = envoltura;
+      }
+      limpiarNodo(hijo, punta);
+      if (tag === 'TD' || tag === 'TH') punta.appendChild(document.createTextNode(' '));
+    }
+  }
+
+  function limpiarHtml(html) {
+    const origen = document.createElement('template');
+    origen.innerHTML = html;
+    // Dentro de un formulario, un campo llamado "childNodes" tapa la propiedad del mismo nombre.
+    origen.content.querySelectorAll('[name], [id]').forEach((el) => {
+      Element.prototype.removeAttribute.call(el, 'name');
+      Element.prototype.removeAttribute.call(el, 'id');
+    });
+    const destino = document.createElement('div');
+    limpiarNodo(origen.content, destino);
+    return destino.innerHTML;
+  }
+
+  const leerComoDato = (archivo) => new Promise((ok, mal) => {
+    const lector = new FileReader();
+    lector.onload = () => ok(lector.result);
+    lector.onerror = () => mal(lector.error);
+    lector.readAsDataURL(archivo);
+  });
+
+  // Una captura de pantalla pequeña entra tal cual; una grande se reduce a 1600 px de ancho
+  // y se guarda en WebP, para que la nota no pese varios megas por cada imagen. Una foto se vuelve a
+  // hacer siempre: la original puede traer escondido el lugar donde se tomó.
+  async function imagenComoDato(archivo) {
+    const ANCHO_MAXIMO = 1600;
+    let mapa;
+    try { mapa = await createImageBitmap(archivo); } catch { return null; }
+    const { width, height } = mapa;
+    if (/png|gif/.test(archivo.type) && archivo.size <= 400 * 1024 && width <= ANCHO_MAXIMO) { mapa.close(); return leerComoDato(archivo); }
+    const escala = Math.min(1, ANCHO_MAXIMO / width);
+    const lienzo = document.createElement('canvas');
+    lienzo.width = Math.round(width * escala);
+    lienzo.height = Math.round(height * escala);
+    lienzo.getContext('2d').drawImage(mapa, 0, 0, lienzo.width, lienzo.height);
+    mapa.close();
+    return lienzo.toDataURL('image/webp', 0.9);
+  }
+
+  // Las que vienen dentro de lo copiado de una página pasan por lo mismo que un archivo suelto.
+  async function reducirImagenes(html) {
+    const caja = cuerpoDe(html);
+    for (const img of caja.querySelectorAll('img')) {
+      const [tipo, datos] = img.src.slice(5).split(';base64,');
+      const dato = await imagenComoDato(new Blob([Uint8Array.from(atob(datos), (c) => c.charCodeAt(0))], { type: tipo }));
+      if (dato) img.src = dato; else img.remove();
+    }
+    return caja.innerHTML;
+  }
+
+  async function insertarImagenes(archivos) {
+    const datos = [];
+    for (const archivo of archivos) {
+      const dato = await imagenComoDato(archivo);
+      if (dato) datos.push(dato);
+    }
+    if (!datos.length) return;
+    if (!editor.contains(document.activeElement)) editor.focus();
+    document.execCommand('insertHTML', false, datos.map((d) => `<img src="${d}" alt="Imagen">`).join(''));
+    marcarCambio();
+  }
+
+  // Lo que llega de fuera, pegado o arrastrado, entra siempre por aquí y sale limpio.
+  function insertarDeFuera(datos) {
+    const imagenes = [...datos.files].filter((f) => f.type.startsWith('image/'));
+    const html = datos.getData('text/html');
+    const texto = datos.getData('text/plain');
+    if (cercano('pre')) { document.execCommand('insertText', false, texto.replace(/\r\n?/g, '\n')); return; }
+    if (imagenes.length && !texto.trim()) { insertarImagenes(imagenes); return; }
+    const limpio = html && limpiarHtml(html);
+    // Una imagen copiada de una página trae también su dirección, que no entra: entonces va el archivo.
+    if (limpio && !(imagenes.length && estaVacia(limpio))) {
+      if (!limpio.includes('<img')) { document.execCommand('insertHTML', false, limpio); return; }
+      reducirImagenes(limpio).then((listo) => {
+        if (!editor.contains(document.activeElement)) editor.focus();
+        document.execCommand('insertHTML', false, listo);
+      });
+      return;
+    }
+    if (imagenes.length) { insertarImagenes(imagenes); return; }
+    if (texto) document.execCommand('insertText', false, texto);
+  }
+
+  editor.addEventListener('paste', (e) => {
+    if (!e.clipboardData) return;
+    e.preventDefault();
+    insertarDeFuera(e.clipboardData);
+  });
+
+  // Mover texto dentro de la misma hoja lo resuelve el navegador.
+  let arrastrePropio = false;
+  editor.addEventListener('dragstart', () => { arrastrePropio = true; });
+  document.addEventListener('dragend', () => { arrastrePropio = false; });
+
+  editor.addEventListener('dragover', (e) => {
+    if ([...e.dataTransfer.items].some((i) => i.kind === 'file')) e.preventDefault();
+  });
+  editor.addEventListener('drop', (e) => {
+    if (arrastrePropio) return;
+    e.preventDefault();
+    editor.focus();
+    const punto = document.caretRangeFromPoint && document.caretRangeFromPoint(e.clientX, e.clientY);
+    if (punto) { const s = getSelection(); s.removeAllRanges(); s.addRange(punto); }
+    insertarDeFuera(e.dataTransfer);
+  });
+
+  /* ---------- Ayudas de selección ---------- */
+
+  function nodoActual() {
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return null;
+    const n = sel.anchorNode;
+    if (!n || !editor.contains(n)) return null;
+    return n.nodeType === Node.ELEMENT_NODE ? n : n.parentElement;
+  }
+  function cercano(selector) {
+    const n = nodoActual();
+    const el = n && n.closest(selector);
+    return el && editor.contains(el) ? el : null;
+  }
+  function bloqueActual() {
+    const n = nodoActual();
+    const el = n && n.closest('div, p, li, h1, h2, h3, blockquote, pre');
+    return el && el !== editor && editor.contains(el) ? el : null;
+  }
+
+  /* ---------- Comandos ---------- */
+
+  function alternarBloque(tag) {
+    const ahora = (document.queryCommandValue('formatBlock') || '').toLowerCase();
+    document.execCommand('formatBlock', false, ahora === tag ? 'div' : tag);
+  }
+  function marcarTareasEn(lista) { if (lista) lista.classList.add('tareas'); }
+
+  // El navegador une la línea nueva a la lista vecina, aunque una sea de tareas y la otra no. Cada línea
+  // se queda en una lista de su tipo.
+  function crearLista(tipo) {
+    const bloque = bloqueActual();
+    const eran = new Map();
+    for (const vecina of bloque ? [bloque.previousElementSibling, bloque.nextElementSibling] : []) {
+      if (vecina && vecina.tagName === 'UL') for (const li of vecina.children) eran.set(li, vecina.className);
+    }
+    document.execCommand('insertUnorderedList');
+    const li = cercano('li');
+    if (!li) return;
+    const tipoDe = (x) => (eran.has(x) ? eran.get(x) : tipo);
+    let grupo = li.parentElement;
+    const lineas = Array.from(grupo.children);
+    grupo.className = tipoDe(lineas[0]);
+    const grupos = [grupo];
+    for (const linea of lineas) {
+      if (tipoDe(linea) !== grupo.className) {
+        const otra = document.createElement('ul');
+        otra.className = tipoDe(linea);
+        grupo.after(otra);
+        grupo = otra;
+        grupos.push(otra);
+      }
+      if (linea.parentElement !== grupo) grupo.append(linea);
+    }
+    grupos.forEach((g) => { if (!g.className) g.removeAttribute('class'); });
+    if (grupos.length > 1) ponerCursorEn(li);
+  }
+
+  function alternarTareas() {
+    const lista = cercano('ul, ol');
+    if (lista && lista.classList.contains('tareas')) { document.execCommand('insertUnorderedList'); return; }
+    if (lista && lista.tagName === 'UL') { marcarTareasEn(lista); return; }
+    if (lista && lista.tagName === 'OL') document.execCommand('insertOrderedList');
+    crearLista('tareas');
+  }
+  function alternarVinetas() {
+    const lista = cercano('ul, ol');
+    if (lista && lista.tagName === 'UL' && lista.classList.contains('tareas')) {
+      lista.classList.remove('tareas');
+      if (!lista.className) lista.removeAttribute('class');
+      lista.querySelectorAll(':scope > li[data-hecho]').forEach((li) => li.removeAttribute('data-hecho'));
+      return;
+    }
+    if (lista) document.execCommand('insertUnorderedList');
+    else crearLista('');
+  }
+  function limpiarFormato() {
+    document.execCommand('removeFormat');
+    const sel = window.getSelection();
+    if (sel.rangeCount) {
+      const rango = sel.getRangeAt(0);
+      editor.querySelectorAll('code').forEach((c) => {
+        if (!c.closest('pre') && rango.intersectsNode(c)) c.replaceWith(...c.childNodes);
+      });
+    }
+    const tipo = (document.queryCommandValue('formatBlock') || '').toLowerCase();
+    if (/^(h[1-3]|pre|blockquote)$/.test(tipo)) document.execCommand('formatBlock', false, 'div');
+  }
+
+  // Ctrl+Z del navegador solo conoce lo que pasa por execCommand. Una tarea marcada y un separador se
+  // cambian a mano: aquí queda cómo devolverlos, hasta que se vuelva a escribir.
+  let porDeshacer = [];
+  function deshacerPropio() {
+    porDeshacer.pop()();
+    marcarCambio();
+    pintarBotones();
+  }
+
+  /* Bloques que pone el menú "/" y los atajos. */
+
+  function salirDeLista() {
+    const lista = cercano('ul, ol');
+    if (lista) document.execCommand(lista.tagName === 'OL' ? 'insertOrderedList' : 'insertUnorderedList');
+  }
+  function ponerBloque(tag) {
+    salirDeLista();
+    document.execCommand('formatBlock', false, tag);
+  }
+  function ponerLista(tipo) {
+    const lista = cercano('ul, ol');
+    const es = lista && (lista.tagName === 'OL' ? 'numerada' : lista.classList.contains('tareas') ? 'tareas' : 'vinetas');
+    if (es === tipo) return;
+    if (tipo === 'vinetas') alternarVinetas();
+    else if (tipo === 'numerada') document.execCommand('insertOrderedList');
+    else alternarTareas();
+  }
+  // Un bloque de código siempre tiene una línea normal debajo, para poder salir de él.
+  function asegurarLineaDespues(bloque) {
+    if (bloque && !bloque.nextElementSibling) {
+      const linea = document.createElement('div');
+      linea.innerHTML = '<br>';
+      bloque.after(linea);
+    }
+  }
+  function ponerCodigo() {
+    ponerBloque('pre');
+    asegurarLineaDespues(cercano('pre'));
+  }
+  function ponerSeparador() {
+    salirDeLista();
+    const bloque = bloqueActual();
+    const vacio = bloque && !bloque.textContent.trim() && !bloque.querySelector('img');
+    const hr = document.createElement('hr');
+    const siguiente = document.createElement('div');
+    siguiente.innerHTML = '<br>';
+    if (vacio) bloque.replaceWith(hr);
+    else if (bloque) bloque.after(hr);
+    else editor.append(hr);
+    hr.after(siguiente);
+    ponerCursorEn(siguiente);
+    porDeshacer.push(() => {
+      siguiente.remove();
+      if (vacio) hr.replaceWith(bloque);
+      else hr.remove();
+      ponerCursorEn(bloque || editor, true);
+    });
+  }
+  function ponerCursorEn(el, alFinal = false) {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    r.collapse(!alFinal);
+    const s = window.getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+  }
+  function pedirImagen() { $('elegir-imagen').click(); }
+  $('elegir-imagen').addEventListener('change', (e) => {
+    const archivos = [...e.target.files].filter((f) => f.type.startsWith('image/'));
+    e.target.value = '';
+    if (archivos.length) insertarImagenes(archivos);
+  });
+
+  // Código dentro de una línea: lo elegido pasa a <code>; si ya lo era, vuelve a texto.
+  function alternarCodigoEnLinea() {
+    const dentro = cercano('code');
+    if (dentro && !dentro.closest('pre')) { dentro.replaceWith(...dentro.childNodes); return; }
+    const sel = window.getSelection();
+    if (!sel.rangeCount || sel.isCollapsed) return;
+    const texto = sel.toString();
+    if (texto.includes('\n')) { ponerCodigo(); return; }
+    ponerCodigoEn(sel.getRangeAt(0), texto);
+  }
+  // Se arma a mano: execCommand('insertHTML') cambia el <code> por un <span> con estilos.
+  function ponerCodigoEn(rango, texto) {
+    const codigo = document.createElement('code');
+    codigo.textContent = texto;
+    rango.deleteContents();
+    rango.insertNode(codigo);
+    salirDelCodigo(codigo);
+  }
+  // Deja el cursor justo después del <code>, para que lo que siga no sea código.
+  function salirDelCodigo(codigo) {
+    if (!codigo || codigo.closest('pre')) return;
+    // Chrome no deja el cursor en un texto vacío y lo devuelve al <code>: un espacio de ancho
+    // cero lo sostiene afuera. Se quita al guardar (ver capturar).
+    const ancla = document.createTextNode('​');
+    codigo.after(ancla);
+    const r = document.createRange();
+    r.setStart(ancla, 1);
+    r.collapse(true);
+    const s = window.getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+  }
+
+  const COMANDOS = {
+    codigo: alternarCodigoEnLinea,
+    bold: () => document.execCommand('bold'),
+    italic: () => document.execCommand('italic'),
+    underline: () => document.execCommand('underline'),
+    strikeThrough: () => document.execCommand('strikeThrough'),
+    h2: () => alternarBloque('h2'),
+    h3: () => alternarBloque('h3'),
+    vinetas: alternarVinetas,
+    numerada: () => document.execCommand('insertOrderedList'),
+    tareas: alternarTareas,
+    limpiar: limpiarFormato,
+  };
+
+  document.querySelectorAll('[data-cmd]').forEach((b) => {
+    b.addEventListener('mousedown', (e) => e.preventDefault()); // que no se pierda la selección
+    b.addEventListener('click', () => {
+      if (!nodoActual()) editor.focus();
+      COMANDOS[b.dataset.cmd]();
+      marcarCambio();
+      pintarBotones();
+      ubicarBurbuja();
+    });
+  });
+
+  function pintarBotones() {
+    if (!nodoActual()) return;
+    const estado = (c) => { try { return document.queryCommandState(c); } catch { return false; } };
+    const bloque = (document.queryCommandValue('formatBlock') || '').toLowerCase();
+    const lista = cercano('ul, ol');
+    const activos = {
+      bold: estado('bold'), italic: estado('italic'), underline: estado('underline'), strikeThrough: estado('strikeThrough'),
+      codigo: !!cercano('code') && !cercano('pre'),
+      h2: bloque === 'h2', h3: bloque === 'h3',
+      vinetas: !!lista && lista.tagName === 'UL' && !lista.classList.contains('tareas'),
+      numerada: !!lista && lista.tagName === 'OL',
+      tareas: !!lista && lista.classList.contains('tareas'),
+      limpiar: false,
+    };
+    document.querySelectorAll('[data-cmd]').forEach((b) => b.setAttribute('aria-pressed', String(!!activos[b.dataset.cmd])));
+  }
+
+  /* ---------- Menú al seleccionar texto ---------- */
+
+  const burbuja = $('burbuja');
+  const barra = document.querySelector('.barra');
+  let apretando = false;
+  let cuadro = 0;
+
+  function ocultarBurbuja() { burbuja.hidden = true; }
+  burbuja.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); editor.focus(); } });
+
+  function ubicarBurbuja() {
+    const sel = window.getSelection();
+    if (!sel.rangeCount || sel.isCollapsed || !editor.contains(sel.anchorNode) || !sel.toString().trim()) { ocultarBurbuja(); return; }
+    const caja = sel.getRangeAt(0).getBoundingClientRect();
+    if (!caja.width && !caja.height) { ocultarBurbuja(); return; }
+    const estabaOculta = burbuja.hidden;
+    burbuja.hidden = false;
+    const ancho = burbuja.offsetWidth;
+    const alto = burbuja.offsetHeight;
+    const tope = barra.getBoundingClientRect().bottom + 6;
+    const x = Math.max(8, Math.min(caja.left + caja.width / 2 - ancho / 2, window.innerWidth - ancho - 8));
+    let y = caja.top - alto - 10;
+    if (y < tope) y = caja.bottom + 10;
+    burbuja.style.left = `${Math.round(x)}px`;
+    burbuja.style.top = `${Math.round(y)}px`;
+    if (estabaOculta) { burbuja.classList.remove('entra'); void burbuja.offsetWidth; burbuja.classList.add('entra'); }
+  }
+
+  editor.addEventListener('pointerdown', (e) => { if (e.button === 0) { apretando = true; ocultarBurbuja(); } });
+  // En una pantalla táctil, un toque que pasa a ser desplazamiento termina en pointercancel.
+  for (const fin of ['pointerup', 'pointercancel']) {
+    document.addEventListener(fin, () => { if (apretando) { apretando = false; setTimeout(ubicarBurbuja); } });
+  }
+  document.addEventListener('selectionchange', () => {
+    cancelAnimationFrame(cuadro);
+    cuadro = requestAnimationFrame(() => {
+      pintarBotones();
+      if (!apretando) ubicarBurbuja();
+      if (menuAbierto()) abrirOActualizarMenu();
+      pintarPista();
+    });
+  });
+  window.addEventListener('scroll', () => { if (!burbuja.hidden) ubicarBurbuja(); }, { passive: true });
+  window.addEventListener('resize', () => { if (!burbuja.hidden) ubicarBurbuja(); });
+
+  /* ---------- Atajos al escribir ---------- */
+
+  const ATAJOS = [
+    { marca: /^#$/, hacer: () => document.execCommand('formatBlock', false, 'h2') },
+    { marca: /^##$/, hacer: () => document.execCommand('formatBlock', false, 'h3') },
+    { marca: /^[-*]$/, hacer: () => crearLista(''), fueraDeLista: true },
+    { marca: /^1\.$/, hacer: () => document.execCommand('insertOrderedList'), fueraDeLista: true },
+    { marca: /^\[ ?\]$/, hacer: () => crearLista('tareas'), fueraDeLista: true },
+    { marca: /^```$/, hacer: ponerCodigo },
+    { marca: /^>$/, hacer: () => ponerBloque('blockquote'), fueraDeLista: true },
+  ];
+
+  // Lo escrito desde el comienzo de la línea hasta el cursor, o null si el cursor no está
+  // en una línea propia (hay un salto <br> o una imagen antes, o la selección no está vacía).
+  function lineaAntesDelCursor() {
+    const sel = window.getSelection();
+    if (!sel.rangeCount || !sel.isCollapsed) return null;
+    const bloque = bloqueActual();
+    if (!bloque || bloque.tagName === 'PRE') return null;
+    const rango = document.createRange();
+    rango.setStart(bloque, 0);
+    rango.setEnd(sel.anchorNode, sel.anchorOffset);
+    const caja = document.createElement('div');
+    caja.appendChild(rango.cloneContents());
+    if (caja.querySelector('br, img')) return null;
+    return { bloque, rango, texto: rango.toString() };
+  }
+
+  function probarAtajo(e) {
+    const linea = lineaAntesDelCursor();
+    if (!linea || /^H[1-3]$/.test(linea.bloque.tagName) || linea.texto.length > 3) return false;
+    const atajo = ATAJOS.find((a) => a.marca.test(linea.texto));
+    if (!atajo || (atajo.fueraDeLista && cercano('li'))) return false;
+    e.preventDefault();
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(linea.rango);
+    document.execCommand('delete');
+    atajo.hacer();
+    return true;
+  }
+
+  // `texto` entre comillas invertidas pasa a código al cerrar la segunda comilla.
+  function probarCodigoEnLinea() {
+    const sel = window.getSelection();
+    if (!sel.rangeCount || !sel.isCollapsed) return;
+    const nodo = sel.anchorNode;
+    if (nodo.nodeType !== Node.TEXT_NODE || cercano('code') || cercano('pre')) return;
+    const antes = nodo.nodeValue.slice(0, sel.anchorOffset);
+    const m = antes.match(/`([^`\n]+)`$/);
+    if (!m) return;
+    const r = document.createRange();
+    r.setStart(nodo, sel.anchorOffset - m[0].length);
+    r.setEnd(nodo, sel.anchorOffset);
+    ponerCodigoEn(r, m[1]);
+  }
+
+  /* ---------- Menú de bloques con "/" ---------- */
+
+  const BLOQUES = [
+    { nombre: 'Texto', ayuda: 'Una línea normal', icono: 'texto', otros: 'parrafo normal', hacer: () => ponerBloque('div') },
+    { nombre: 'Título', ayuda: '# y espacio', icono: 'titulo', otros: 'h1 encabezado', hacer: () => ponerBloque('h2') },
+    { nombre: 'Subtítulo', ayuda: '## y espacio', icono: 'subtitulo', otros: 'h2 encabezado', hacer: () => ponerBloque('h3') },
+    { nombre: 'Lista', ayuda: '- y espacio', icono: 'lista', otros: 'vinetas puntos', hacer: () => ponerLista('vinetas') },
+    { nombre: 'Lista numerada', ayuda: '1. y espacio', icono: 'numerada', otros: 'numeros ordenada', hacer: () => ponerLista('numerada') },
+    { nombre: 'Tareas', ayuda: '[] y espacio', icono: 'tareas', otros: 'pendientes casillas checklist', hacer: () => ponerLista('tareas') },
+    { nombre: 'Código', ayuda: '``` y espacio', icono: 'bloqueCodigo', otros: 'code sql script bloque', hacer: ponerCodigo },
+    { nombre: 'Cita', ayuda: '> y espacio', icono: 'cita', otros: 'quote', hacer: () => ponerBloque('blockquote') },
+    { nombre: 'Separador', ayuda: 'Una línea divisoria', icono: 'separadorIcono', otros: 'linea divisor hr', hacer: ponerSeparador },
+    { nombre: 'Imagen', ayuda: 'También con Ctrl+V', icono: 'imagen', otros: 'foto captura', hacer: pedirImagen },
+  ];
+
+  const menuBloques = $('menu-bloques');
+  let opcionesVisibles = [];
+  let elegida = 0;
+
+  function menuAbierto() { return !menuBloques.hidden; }
+  function cerrarMenuBloques() {
+    menuBloques.hidden = true;
+    opcionesVisibles = [];
+    editor.removeAttribute('aria-activedescendant');
+    editor.removeAttribute('aria-controls');
+  }
+  // El cursor sigue en la hoja: así el lector de pantalla sabe qué opción del menú está elegida.
+  function anunciarElegida() {
+    editor.setAttribute('aria-controls', 'menu-bloques');
+    if (opcionesVisibles.length) editor.setAttribute('aria-activedescendant', `opcion-${elegida}`);
+    else editor.removeAttribute('aria-activedescendant');
+  }
+
+  function abrirOActualizarMenu() {
+    const linea = lineaAntesDelCursor();
+    if (!linea || !linea.texto.startsWith('/') || linea.texto.length > 24) { cerrarMenuBloques(); return; }
+    const consulta = sinTildes(linea.texto.slice(1).trim());
+    const antes = opcionesVisibles.map((o) => o.nombre).join();
+    opcionesVisibles = BLOQUES.filter((b) => !consulta || sinTildes(`${b.nombre} ${b.otros}`).split(' ').some((p) => p.startsWith(consulta)) || sinTildes(b.nombre).includes(consulta));
+    if (!opcionesVisibles.length && /\s$/.test(linea.texto)) { cerrarMenuBloques(); return; }
+    if (antes !== opcionesVisibles.map((o) => o.nombre).join()) elegida = 0;
+    pintarMenuBloques(linea.texto.slice(1));
+    ubicarMenuBloques();
+  }
+
+  function pintarMenuBloques(consulta) {
+    menuBloques.replaceChildren();
+    anunciarElegida();
+    if (!opcionesVisibles.length) {
+      const p = document.createElement('div');
+      p.className = 'vacio';
+      p.textContent = `Ningún bloque se llama "${consulta}".`;
+      menuBloques.append(p);
+      return;
+    }
+    const lista = document.createElement('ul');
+    lista.setAttribute('role', 'presentation');
+    opcionesVisibles.forEach((b, i) => {
+      const li = document.createElement('li');
+      li.id = `opcion-${i}`;
+      li.className = 'opcion';
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', String(i === elegida));
+      li.innerHTML = `<span class="baldosa">${svg(b.icono)}</span><span class="textos"><span class="nombre"></span><span class="ayuda"></span></span>`;
+      li.querySelector('.nombre').textContent = b.nombre;
+      li.querySelector('.ayuda').textContent = b.ayuda;
+      li.addEventListener('mousedown', (e) => { e.preventDefault(); aplicarBloque(b); });
+      li.addEventListener('mousemove', () => { if (elegida !== i) { elegida = i; marcarElegida(); } });
+      lista.append(li);
+    });
+    menuBloques.append(lista);
+  }
+
+  function marcarElegida() {
+    anunciarElegida();
+    menuBloques.querySelectorAll('.opcion').forEach((li, i) => {
+      li.setAttribute('aria-selected', String(i === elegida));
+      if (i === elegida) li.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  function ubicarMenuBloques() {
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    const rango = sel.getRangeAt(0).cloneRange();
+    let caja = rango.getClientRects()[0] || rango.getBoundingClientRect();
+    if (!caja || (!caja.height && !caja.width)) caja = bloqueActual().getBoundingClientRect();
+    const estabaOculto = menuBloques.hidden;
+    menuBloques.hidden = false;
+    const ancho = menuBloques.offsetWidth;
+    const alto = menuBloques.offsetHeight;
+    const x = Math.max(8, Math.min(caja.left - 6, window.innerWidth - ancho - 8));
+    let y = caja.bottom + 8;
+    if (y + alto > window.innerHeight - 8) y = Math.max(8, caja.top - alto - 8);
+    menuBloques.style.left = `${Math.round(x)}px`;
+    menuBloques.style.top = `${Math.round(y)}px`;
+    if (estabaOculto) menuBloques.scrollTop = 0;
+  }
+
+  function aplicarBloque(b) {
+    const linea = lineaAntesDelCursor();
+    cerrarMenuBloques();
+    if (linea && linea.texto.startsWith('/')) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(linea.rango);
+      document.execCommand('delete');
+    }
+    b.hacer();
+    marcarCambio();
+    pintarBotones();
+  }
+
+  function teclaEnMenu(e) {
+    if (!menuAbierto()) return false;
+    const n = opcionesVisibles.length;
+    if (e.key === 'ArrowDown' && n) { elegida = (elegida + 1) % n; marcarElegida(); }
+    else if (e.key === 'ArrowUp' && n) { elegida = (elegida - 1 + n) % n; marcarElegida(); }
+    else if ((e.key === 'Enter' || e.key === 'Tab') && n) aplicarBloque(opcionesVisibles[elegida]);
+    else if (e.key === 'Escape') cerrarMenuBloques();
+    else return false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return true;
+  }
+
+  editor.addEventListener('blur', () => setTimeout(() => {
+    if (document.activeElement !== editor) { cerrarMenuBloques(); pintarPista(); }
+  }));
+  window.addEventListener('scroll', () => { if (menuAbierto()) ubicarMenuBloques(); }, { passive: true });
+
+  /* ---------- Pista "Escribe /" en la línea vacía ---------- */
+
+  const pista = $('pista');
+
+  // Sale en una línea normal y vacía donde está el cursor; se va al escribir, al elegir texto,
+  // al abrir el menú o al salir de la hoja. Con la nota entera vacía ya habla el texto de fondo.
+  function pintarPista() {
+    const sel = window.getSelection();
+    let bloque = null;
+    if (document.activeElement === editor && sel.rangeCount && sel.isCollapsed && !menuAbierto() && !editor.classList.contains('vacia')) {
+      const candidato = bloqueActual();
+      if (candidato && /^(DIV|P)$/.test(candidato.tagName)
+        && !candidato.textContent.replace(/​/g, '')
+        && !candidato.querySelector('img, hr, ul, ol, pre, blockquote, h2, h3')) bloque = candidato;
+    }
+    if (!bloque) { pista.hidden = true; return; }
+    const caja = bloque.getBoundingClientRect();
+    pista.style.left = `${Math.round(caja.left + window.scrollX)}px`;
+    pista.style.top = `${Math.round(caja.top + window.scrollY)}px`;
+    pista.hidden = false;
+  }
+  window.addEventListener('resize', pintarPista);
+
+  /* ---------- La barra, encima o arriba de la hoja ---------- */
+
+  // Flota solo si lo de la izquierda y lo de la derecha caben a los lados de la hoja sin
+  // tocarla; si no, ocupa su franja arriba y no tapa el texto.
+  function ajustarBarra() {
+    const laBarra = document.querySelector('.barra');
+    laBarra.classList.remove('flotante');
+    document.body.classList.remove('barra-flotante');
+    const hoja = editor.getBoundingClientRect();
+    const izquierda = ($('avance').getClientRects().length ? $('avance') : $('btn-notas')).getBoundingClientRect();
+    const derecha = [$('estado'), $('btn-carpeta'), $('btn-ajustes')]
+      .filter((el) => !el.hidden && el.getClientRects().length)
+      .map((el) => el.getBoundingClientRect().left);
+    const cabe = laBarra.offsetHeight < 70
+      && izquierda.right + 12 <= hoja.left
+      && Math.min(...derecha) - 12 >= hoja.right;
+    if (cabe) {
+      laBarra.classList.add('flotante');
+      document.body.classList.add('barra-flotante');
+    }
+    if (!burbuja.hidden) ubicarBurbuja();
+    pintarPista();
+  }
+  window.addEventListener('resize', ajustarBarra);
+  if (document.fonts) document.fonts.ready.then(ajustarBarra);
+
+  /* ---------- Bloques de código: Enter, Tab y salir ---------- */
+
+  // Enter dentro del código es un salto de línea. Un Enter en la última línea, si está vacía,
+  // sale del bloque a una línea normal, como en las listas.
+  function enterEnCodigo(e, pre) {
+    e.preventDefault();
+    const sel = window.getSelection();
+    const cursor = sel.getRangeAt(0);
+    const despues = document.createRange();
+    despues.setStart(cursor.endContainer, cursor.endOffset);
+    despues.setEndAfter(pre.lastChild || pre);
+    const antes = document.createRange();
+    antes.setStartBefore(pre.firstChild || pre);
+    antes.setEnd(cursor.startContainer, cursor.startOffset);
+    // Chrome guarda los saltos como <br>; aquí se cuentan como \n.
+    const conSaltos = (r) => {
+      const caja = document.createElement('div');
+      caja.append(r.cloneContents());
+      caja.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+      return caja.textContent;
+    };
+    const textoAntes = conSaltos(antes);
+    const resto = conSaltos(despues);
+    // Al final del bloque Chrome deja a veces un salto de relleno para que se vea la línea.
+    const alFinal = resto === '' || resto === '\n';
+    if (alFinal && (textoAntes === '' || textoAntes.endsWith('\n'))) {
+      if (!textoAntes) { document.execCommand('formatBlock', false, 'div'); marcarCambio(); return; }
+      pre.textContent = textoAntes.slice(0, -1);
+      asegurarLineaDespues(pre);
+      ponerCursorEn(pre.nextElementSibling);
+      marcarCambio();
+      return;
+    }
+    document.execCommand('insertLineBreak');
+  }
+
+  /* ---------- Tareas: marcar y bajar las hechas ---------- */
+
+  function alternarHecha(li) {
+    const lista = li.parentElement;
+    const siguiente = li.nextElementSibling;
+    const estaba = li.getAttribute('data-hecho') === 'si';
+    if (estaba) {
+      li.removeAttribute('data-hecho');
+      const primeraHecha = Array.from(lista.children).find((x) => x !== li && x.getAttribute('data-hecho') === 'si');
+      if (primeraHecha) lista.insertBefore(li, primeraHecha);
+    } else {
+      li.setAttribute('data-hecho', 'si');
+      lista.appendChild(li);
+    }
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      li.animate([{ opacity: 0, transform: 'translateY(-6px)' }, {}], { duration: 350, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+    }
+    porDeshacer.push(() => {
+      if (estaba) li.setAttribute('data-hecho', 'si');
+      else li.removeAttribute('data-hecho');
+      lista.insertBefore(li, siguiente);
+      ponerCursorEn(li, true);
+    });
+    $('aviso').textContent = `${estaba ? 'Pendiente' : 'Hecha'}: ${li.textContent.trim()}`;
+    marcarCambio();
+  }
+
+  // Con el teclado, el cursor pasa a la tarea que quedó en ese renglón, para marcar varias seguidas.
+  function marcarConTeclado(li) {
+    const siguiente = li.nextElementSibling;
+    alternarHecha(li);
+    const sigueAhi = siguiente && siguiente.getAttribute('data-hecho') !== 'si';
+    ponerCursorEn(li.getAttribute('data-hecho') === 'si' && sigueAhi ? siguiente : li, true);
+  }
+
+  editor.addEventListener('mousedown', (e) => {
+    const li = e.target.closest && e.target.closest('ul.tareas > li');
+    if (!li || !editor.contains(li)) return;
+    const caja = li.getBoundingClientRect();
+    const tam = parseFloat(getComputedStyle(li).fontSize);
+    if (e.clientX - caja.left <= tam * 1.6 && e.clientY - caja.top <= tam * 1.9) {
+      e.preventDefault();
+      alternarHecha(li);
+    }
+  });
+
+  /* ---------- Teclado ---------- */
+
+  // Tab escribe en la hoja. Escape deja que el siguiente Tab salga de ella.
+  let tabLibre = false;
+  editor.addEventListener('focus', () => { tabLibre = false; });
+
+  editor.addEventListener('keydown', (e) => {
+    if (teclaEnMenu(e)) return;
+    if (e.key === 'Tab' && tabLibre) return;
+    if (e.key !== 'Shift') tabLibre = e.key === 'Escape';
+    const conCtrl = e.ctrlKey || e.metaKey;
+    const enlace = e.altKey && e.key === 'Enter' && cercano('a[href]');
+    if (enlace) { e.preventDefault(); window.open(enlace.href, '_blank', 'noopener'); return; }
+    if (conCtrl && !e.shiftKey && e.key.toLowerCase() === 'z' && porDeshacer.length) { e.preventDefault(); deshacerPropio(); return; }
+    const tarea = conCtrl && e.key === 'Enter' && cercano('ul.tareas > li');
+    if (tarea) { e.preventDefault(); marcarConTeclado(tarea); return; }
+    const pre = cercano('pre');
+    if (pre && e.key === 'Enter' && !e.shiftKey && !e.ctrlKey) { enterEnCodigo(e, pre); return; }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      if (!pre && !cercano('li') && !window.getSelection().isCollapsed) {
+        // Con texto elegido, Tab lleva a sus botones de formato en vez de reemplazarlo.
+        ubicarBurbuja();
+        if (!burbuja.hidden) burbuja.querySelector('button').focus();
+        return;
+      }
+      if (pre) {
+        if (!e.shiftKey) document.execCommand('insertText', false, '    ');
+      } else if (cercano('li')) {
+        document.execCommand(e.shiftKey ? 'outdent' : 'indent');
+        const nuevo = cercano('li');
+        const dentro = nuevo && nuevo.parentElement;
+        const fuera = dentro && dentro.parentElement && dentro.parentElement.closest('ul.tareas');
+        if (dentro && dentro.tagName === 'UL' && fuera && editor.contains(fuera)) dentro.classList.add('tareas');
+      } else if (!e.shiftKey) {
+        document.execCommand('insertText', false, ' ');
+      }
+      marcarCambio();
+      return;
+    }
+    if (e.key === 'Enter' && !e.shiftKey && cercano('ul.tareas > li')) {
+      // La tarea nueva nace sin marcar aunque la de arriba esté hecha.
+      setTimeout(() => {
+        const li = cercano('ul.tareas > li');
+        if (li && li.getAttribute('data-hecho') === 'si' && li.textContent.trim() === '') li.removeAttribute('data-hecho');
+      });
+    }
+  });
+
+  // Por el texto que entra y no por la tecla: los teclados de los teléfonos no siempre dicen cuál fue.
+  editor.addEventListener('beforeinput', (e) => {
+    if (e.inputType === 'insertText' && e.data === ' ' && probarAtajo(e)) marcarCambio();
+  });
+
+  editor.addEventListener('click', (e) => {
+    const t = e.target;
+    if (t.tagName === 'IMG') {
+      // Un clic en la imagen la elige, para borrarla con Supr o copiarla.
+      const r = document.createRange();
+      r.selectNode(t);
+      const s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+      return;
+    }
+    const enlace = t.closest && t.closest('a[href]');
+    if (enlace && (e.ctrlKey || e.metaKey)) window.open(enlace.href, '_blank', 'noopener');
+  });
+
+  editor.addEventListener('input', (e) => {
+    porDeshacer = [];
+    // Al pegar en un título o unir dos líneas, Chrome deja estilos sueltos para conservar el aspecto de
+    // antes. Se quita solo el estilo: si se quitara la etiqueta, Ctrl+Z ya no encontraría lo pegado.
+    editor.querySelectorAll('[style]').forEach((el) => el.removeAttribute('style'));
+    if (!editor.firstChild) document.execCommand('formatBlock', false, 'div');
+    if (e.inputType === 'insertText' && e.data === '`') probarCodigoEnLinea();
+    if ((e.inputType === 'insertText' && e.data === '/') || menuAbierto()) abrirOActualizarMenu();
+    marcarCambio();
+    pintarPista();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      if (hayCarpetas && (!carpeta || permiso !== 'granted' || errorCarpeta)) { accionCarpeta(); return; }
+      capturar();
+      guardarEnBase(actual);
+      escribirCarpeta();
+    }
+  });
+
+  /* ---------- Tamaño y ancho ---------- */
+
+  let preferencias = { tam: 17, ancho: 820 };
+  try { preferencias = { ...preferencias, ...JSON.parse(leerLocal(LS_PREFERENCIAS) || '{}') }; } catch { /* valores por defecto */ }
+
+  function aplicarPreferencias() {
+    const raiz = document.documentElement.style;
+    raiz.setProperty('--tam', `${preferencias.tam}px`);
+    raiz.setProperty('--ancho', `${preferencias.ancho}px`);
+    document.querySelectorAll('#seg-tam button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.valor) === preferencias.tam)));
+    document.querySelectorAll('#seg-ancho button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.valor) === preferencias.ancho)));
+    ajustarBarra();
+  }
+  function alElegir(grupo, clave) {
+    document.querySelectorAll(`#${grupo} button`).forEach((b) => b.addEventListener('click', () => {
+      preferencias[clave] = Number(b.dataset.valor);
+      escribirLocal(LS_PREFERENCIAS, JSON.stringify(preferencias));
+      aplicarPreferencias();
+    }));
+  }
+  alElegir('seg-tam', 'tam');
+  alElegir('seg-ancho', 'ancho');
+
+  /* ---------- Arranque ---------- */
+
+  async function arrancar() {
+    aplicarPreferencias();
+    pintarEstado('Abriendo…');
+
+    try {
+      for (const r of await notasDeBase()) notas.set(r.id, deBase(r));
+      eliminadas = (await kvLeer('eliminadas')) || [];
+      // La primera versión guardaba una sola nota en localStorage: pasa a ser "Pendientes".
+      if (!notas.size && !(await kvLeer('migrado'))) {
+        const v1 = leerLocal(LS_V1);
+        if (v1 !== null) {
+          const n = crearNota('Pendientes', v1);
+          const t = Date.parse(leerLocal(LS_V1_FECHA) || '');
+          if (!Number.isNaN(t)) n.creada = n.modificada = t;
+          await ponerEnBase(n);
+        }
+        await kvEscribir('migrado', true);
+      }
+      await aplicarPendientes();
+    } catch (err) {
+      decirFallo(`No se pudo abrir el almacenamiento del navegador: ${err.message}`);
+    }
+
+    abrirNota(notas.get(leerLocal(LS_ACTUAL)) || masReciente() || crearNota('Nota nueva', '', true));
+
+    if (hayCarpetas) {
+      try { carpeta = (await kvLeer('carpeta')) || null; } catch { carpeta = null; }
+      if (carpeta) {
+        try { permiso = await carpeta.queryPermission({ mode: 'readwrite' }); } catch { permiso = 'prompt'; }
+        if (permiso === 'granted') {
+          await sincronizar(carpeta);
+          escribirCarpeta();
+        }
+      }
+    }
+    pintarEstado();
+    if (canal) canal.onmessage = (e) => ponerseAlDia(e.data);
+    ponerseAlDia();  // lo que cambió mientras se abría
+    editor.focus();
+  }
+
+  arrancar();
+})();
+</script>
+</body>
+</html>

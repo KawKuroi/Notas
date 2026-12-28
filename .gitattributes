@@ -1,0 +1,4 @@
+# La firma del código depende de los finales de línea: siempre LF.
+* text=auto eol=lf
+*.png binary
+*.gif binary
